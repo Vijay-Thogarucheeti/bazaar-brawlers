@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 // `node scripts/build.mjs`            -> dist/ for Cloudflare
 // `node scripts/build.mjs --preview`  -> preview/index.html, one self-contained file with solo play only
 const preview = process.argv.includes('--preview'), out = preview ? 'preview' : 'dist';
@@ -15,5 +15,18 @@ else {
     .replace('<title>Bazaar Brawlers</title>', '<title>Bazaar Brawlers</title>\n<meta name="claude:search" content="Bazaar Brawlers solo practice: a side-scrolling co-op beat-em-up game set in a night market. Pick one of ten original heroes, clear three waves of enemies per level and beat three bosses. Touch controls and keyboard. This page plays solo only.">')
     .replace('<link rel="stylesheet" href="/style.css">', () => `<style>${css}</style>`)
     .replace('<script src="/app.js"></script>', () => `<script>${js.replaceAll('</script', '<\\/script')}</script>`));
+}
+
+// Neon Monsoon (3D): served at /3d/. Preview packs the heroes into one file.
+const o3 = preview ? 'preview3d' : `${out}/3d`; await rm(o3, { recursive: true, force: true }); await mkdir(o3, { recursive: true });
+let files = {};
+if (preview) for (const f of await readdir('public3d/heroes')) files[f.replace('.bin', '').replace('.webp', '_p')] = (await readFile('public3d/heroes/' + f)).toString('base64');
+await build({ ...shared, minify: true, outdir: o3, entryPoints: { app: 'src3d/client/main.ts' }, format: 'iife', define: { PREVIEW: String(preview), ...(preview ? {} : { FILES: '{}' }) } });
+await build({ ...shared, outdir: o3, entryPoints: { style: 'src3d/client/style.css' } });
+if (!preview) await cp('public3d', o3, { recursive: true });
+else {
+  const [html, js, css] = await Promise.all(['public3d/index.html', `${o3}/app.js`, `${o3}/style.css`].map(f => readFile(f, 'utf8')));
+  await writeFile(`${o3}/index.html`, html.replace('<title>Neon Monsoon</title>', '<title>Neon Monsoon</title>\n<meta name="claude:search" content="Neon Monsoon solo: a 3D action game where you fly and fight machines in a flooded future city. Ten original heroes with four powers each, three districts and three bosses. Touch, keyboard and mouse. This page plays solo only.">')
+    .replace('<link rel="stylesheet" href="/3d/style.css">', () => `<style>${css}</style>`).replace('<script src="/3d/app.js"></script>', () => `<script>var FILES=${JSON.stringify(files)}</script><script>${js.replaceAll('</script', '<\\/script')}</script>`));
 }
 console.log('built', out);

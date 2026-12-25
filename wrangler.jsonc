@@ -4,9 +4,9 @@
   "main": "src/server/worker.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
-  "build": { "command": "node scripts/build.mjs", "watch_dir": ["src/client", "src/shared", "public"] },
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+  "build": { "command": "node scripts/build.mjs", "watch_dir": ["src/client", "src/shared", "public", "src3d/client", "src3d/shared", "public3d"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/3d/api/*", "/3d/r/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "ARENAS", "class_name": "ArenaRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }, { "tag": "v2", "new_sqlite_classes": ["ArenaRoom"] }],
   "observability": { "enabled": true }
 }

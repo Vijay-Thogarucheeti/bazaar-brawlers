@@ -1,4 +1,4 @@
 {
   "compilerOptions": { "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "strict": true, "noEmit": true, "skipLibCheck": true, "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": ["node"] },
-  "include": ["src/client", "src/shared", "src/server/sim", "src/server/RoomManager.ts", "test"]
+  "include": ["src/client", "src/shared", "src/server/sim", "src/server/RoomManager.ts", "test", "src3d/client", "src3d/shared", "src3d/server/Sim.ts", "src3d/server/Room.ts", "test3d"]
 }
