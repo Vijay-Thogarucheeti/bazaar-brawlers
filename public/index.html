@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bazaar Brawlers</title>
+<meta name="description" content="Co-op street brawler for 1 to 10 players. Share a link and fight together.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c2a3a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='17' rx='12' ry='13' fill='%23e4572e'/%3E%3Cellipse cx='16' cy='19' rx='5' ry='7' fill='%23ffd166'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-screen="menu">
+<canvas id="game" aria-label="Battlefield"></canvas>
+
+<section class="screen" id="menu">
+  <h1><span>Bazaar</span><span>Brawlers</span></h1>
+  <p class="tag">Ten market heroes, three monsters, one shared fight.</p>
+  <nav><button class="go" id="playBtn">Play</button><button id="howBtn">How to play</button><button id="guideBtn">Heroes</button><button id="setBtn">Settings</button></nav>
+</section>
+
+<section class="screen" id="join" hidden>
+  <div class="card">
+    <h2 id="joinTitle">Play with friends</h2>
+    <label>Your name<input id="nick" maxlength="14" autocomplete="nickname" placeholder="Name"></label>
+    <div id="createBox"><button class="go wide" id="create">Create a room</button><p class="or">or join one</p></div>
+    <div class="row"><label>Room code<input id="codeIn" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="ABC23"></label><button id="joinBtn">Join room</button></div>
+    <p id="joinErr" role="alert"></p>
+    <div class="row"><button class="plain" id="joinBack">Back</button><button class="plain" id="solo">Practise alone, offline</button></div>
+  </div>
+</section>
+
+<section class="screen" id="lobby" hidden>
+  <div class="card lob">
+    <aside>
+      <div class="codeRow"><div><small>Room code</small><strong id="code"></strong></div><button id="copy">Invite friends</button></div>
+      <h2>Players <span id="count"></span></h2>
+      <ul id="seats"></ul>
+      <label class="check" id="dupRow"><input type="checkbox" id="dup"> Allow the same hero twice</label>
+      <p id="joinNow" hidden>The fight has started. Pick a free hero to jump in.</p>
+      <button class="go wide" id="start">Start game</button><button class="plain" id="lobbyLeave">Leave</button>
+    </aside>
+    <main><h2>Choose your hero</h2><div id="heroGrid"></div><div id="heroInfo"></div></main>
+  </div>
+</section>
+
+<section class="screen" id="play" hidden>
+  <div id="team"></div>
+  <div id="info"><b id="lvl"></b><span id="left"></span></div>
+  <button id="pause" aria-label="Settings and leave">II</button>
+  <div id="boss" hidden><div><b id="bossName"></b><span id="bossHp"></span></div><div class="track"><i id="bossFill"></i><s style="left:33%"></s><s style="left:66%"></s></div></div>
+  <div id="banner" hidden></div>
+</section>
+<div id="touch"><div id="stick"><b><i></i></b></div><div id="btns"><button id="bR">Revive</button><button id="bS"><span>Special</span></button><button id="bJ">Jump</button><button id="bA">Attack</button></div></div>
+
+<section class="screen" id="result" hidden>
+  <div class="card res"><h2 id="resTitle"></h2><p id="resSub"></p><div id="resHeroes"></div><p id="resTotals"></p>
+    <table><thead><tr><th>Player</th><th>Damage</th><th>Enemies</th><th>Revives</th><th>Downs</th></tr></thead><tbody id="resRows"></tbody></table>
+    <div class="row"><button class="go" id="next"></button><button id="again"></button><button class="plain" id="resLeave">Main menu</button></div></div>
+</section>
+
+<div class="modal" id="how" role="dialog" aria-label="How to play" hidden><div class="card"><h2>How to play</h2>
+  <p>Beat three waves, then the boss. Everyone in the room fights the same enemies, and bigger teams face more of them.</p>
+  <dl><dt>Move</dt><dd>WASD or arrows. Up and down move you deeper into the street.</dd><dt>Attack</dt><dd>J. Hold it to keep hitting.</dd><dt>Special</dt><dd>K. Ready again after 3 seconds.</dd><dt>Jump</dt><dd>Space. Jump over the red shockwaves.</dd><dt>Revive</dt><dd>Hold E next to a fallen friend for 3 seconds.</dd></dl>
+  <p>On a phone, use the stick on the left and the buttons on the right. Red marks on the ground show where a hit will land. Tiffin tins with a green cross give back 25 HP.</p><button class="close go">Got it</button></div></div>
+<div class="modal" id="guide" role="dialog" aria-label="Heroes" hidden><div class="card big"><h2>Heroes</h2><div id="guideList"></div><button class="close go">Close</button></div></div>
+<div class="modal" id="settings" role="dialog" aria-label="Settings" hidden><div class="card"><h2>Settings</h2><label>Music<input type="range" id="mVol" min="0" max="100" value="50"></label><label>Sound effects<input type="range" id="sVol" min="0" max="100" value="70"></label><label class="check"><input type="checkbox" id="shake" checked> Screen shake</label><p class="ingame">The fight carries on while this is open.</p><div class="row"><button class="close go">Done</button><button class="ingame" id="quit">Leave game</button></div></div></div>
+<div id="toasts" aria-live="polite"></div><div id="net" hidden>Connection lost. Getting you back in…</div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "bazaar-brawlers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Co-op browser beat-em-up for 1 to 10 players on Cloudflare Workers and Durable Objects",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "node scripts/build.mjs",
+    "deploy": "wrangler deploy",
+    "test": "tsc -p . && tsc -p tsconfig.worker.json && tsx --test test/sim.test.ts",
+    "balance": "tsx test/balance.ts",
+    "online": "tsx test/online.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/bungee": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0",
+    "ws": "^8.23.4"
+  }
+}
