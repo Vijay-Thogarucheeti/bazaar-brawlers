@@ -17,16 +17,16 @@ else {
     .replace('<script src="/app.js"></script>', () => `<script>${js.replaceAll('</script', '<\\/script')}</script>`));
 }
 
-// Neon Monsoon (3D): served at /3d/. Preview packs the heroes into one file.
+// Devasura (3D): served at /3d/. Preview packs the heroes into one file.
 const o3 = preview ? 'preview3d' : `${out}/3d`; await rm(o3, { recursive: true, force: true }); await mkdir(o3, { recursive: true });
 let files = {};
-if (preview) for (const f of await readdir('public3d/heroes')) files[f.replace('.bin', '').replace('.webp', '_p')] = (await readFile('public3d/heroes/' + f)).toString('base64');
+if (preview) { for (const f of await readdir('public3d/heroes')) files[f.replace('.bin.gz', '').replace('.webp', '')] = (await readFile('public3d/heroes/' + f)).toString('base64'); for (const f of await readdir('public3d/art')) files[f.replace('.webp', '_p')] = (await readFile('public3d/art/' + f)).toString('base64'); }
 await build({ ...shared, minify: true, outdir: o3, entryPoints: { app: 'src3d/client/main.ts' }, format: 'iife', define: { PREVIEW: String(preview), ...(preview ? {} : { FILES: '{}' }) } });
 await build({ ...shared, outdir: o3, entryPoints: { style: 'src3d/client/style.css' } });
 if (!preview) await cp('public3d', o3, { recursive: true });
 else {
   const [html, js, css] = await Promise.all(['public3d/index.html', `${o3}/app.js`, `${o3}/style.css`].map(f => readFile(f, 'utf8')));
-  await writeFile(`${o3}/index.html`, html.replace('<title>Neon Monsoon</title>', '<title>Neon Monsoon</title>\n<meta name="claude:search" content="Neon Monsoon solo: a 3D action game where you fly and fight machines in a flooded future city. Ten original heroes with four powers each, three districts and three bosses. Touch, keyboard and mouse. This page plays solo only.">')
+  await writeFile(`${o3}/index.html`, html.replace('<title>Devasura</title>', '<title>Devasura</title>\n<meta name="claude:search" content="Devasura solo: a 3D action game of the war between gods and asuras. Ten figures from the epics with six powers each, three lands and three asura kings. Touch, keyboard and mouse. This page plays solo only.">')
     .replace('<link rel="stylesheet" href="/3d/style.css">', () => `<style>${css}</style>`).replace('<script src="/3d/app.js"></script>', () => `<script>var FILES=${JSON.stringify(files)}</script><script>${js.replaceAll('</script', '<\\/script')}</script>`));
 }
 console.log('built', out);

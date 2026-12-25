@@ -11,8 +11,9 @@ const json = (d: unknown, status = 200) => Response.json(d, { status, headers: {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    // /api/... is the first game, /3d/api/... is Neon Monsoon. Same rules, separate rooms.
+    // /api/... is the first game, /3d/api/... is Devasura. Same rules, separate rooms.
     const is3d = url.pathname.startsWith('/3d/'), path = is3d ? url.pathname.slice(3) : url.pathname;
+    if (url.pathname === '/') return Response.redirect(new URL('/3d/', url).href, 302); // the main link opens Devasura; the first game stays at /classic
     const room = (code: string) => (is3d ? env.ARENAS.get(env.ARENAS.idFromName(code)) : env.ROOMS.get(env.ROOMS.idFromName(code)));
     if (path === '/api/rooms' && req.method === 'POST') {
       for (let i = 0; i < 6; i++) { const code = newCode(); if (await room(code).create(code)) return json({ code }); }

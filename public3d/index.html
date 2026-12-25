@@ -2,19 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Neon Monsoon</title>
-<meta name="description" content="Fly, fight and save a flooded city together. A 3D co-op game for 1 to 10 players.">
+<title>Devasura</title>
+<meta name="description" content="The war of gods and asuras. A 3D co-op game for 1 to 10 players.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1020">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1020'/%3E%3Cpath d='M8 6l-3 9M16 5l-4 13M24 6l-5 16' stroke='%2335e0d0' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M4 26h24' stroke='%23ff5a4d' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#1a0c10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a0c10'/%3E%3Cpath d='M8 6l-3 9M16 5l-4 13M24 6l-5 16' stroke='%23ffc04a' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M4 26h24' stroke='%23ff7a1a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/3d/style.css">
 </head>
 <body data-screen="menu">
 <canvas id="view" aria-label="Game view"></canvas>
 
 <section class="screen" id="menu">
-  <h1>Neon <span>Monsoon</span></h1>
-  <p>The sea took the streets. The machines took the rest.</p>
+  <h1>Deva<span>sura</span></h1>
+  <p>The asura army stands at the gates of heaven.</p>
   <nav><button class="go" id="playB">Play with friends</button><button id="soloB">Play solo</button><button id="how1">How to play</button><button id="set1">Settings</button></nav>
 </section>
 
@@ -46,21 +46,21 @@
   <div id="boss" hidden><div><b id="bossN"></b><span id="bossH"></span></div><u id="bossB"><i></i><i></i></u></div>
   <div id="combo" hidden></div><div id="ultra" hidden></div><div id="banner" hidden></div>
   <div id="stick"><i></i></div>
-  <div id="pad"><button id="p0"></button><button id="p1"></button><button id="p2"></button><button id="p3"></button><button id="bX"><b>Dodge</b></button><button id="bJ"><b>Jump</b></button><button id="bD"><b>Down</b></button><button id="bR" hidden><b>Revive</b></button><button id="bA"><b>Hit</b></button></div>
+  <div id="pad"><button id="p0"></button><button id="p1"></button><button id="p2"></button><button id="p3"></button><button id="p4"></button><button id="p5"></button><button id="bX"><b>Dodge</b></button><button id="bJ"><b>Jump</b></button><button id="bD"><b>Down</b></button><button id="bR" hidden><b>Revive</b></button><button id="bA"><b>Strike</b></button></div>
 </section>
 <div id="tags"><div id="words"></div></div>
 
 <section class="screen" id="result" hidden><div class="panel wide">
   <h2 id="rT"></h2><p id="rS"></p><div id="rH"></div><p id="rN"></p>
-  <table><thead><tr><th>Player</th><th>Damage</th><th>Machines</th><th>Revives</th><th>Downs</th></tr></thead><tbody id="rows"></tbody></table>
+  <table><thead><tr><th>Player</th><th>Damage</th><th>Asuras</th><th>Revives</th><th>Rests</th></tr></thead><tbody id="rows"></tbody></table>
   <div class="row mid"><button class="go" id="next"></button><button id="again"></button><button class="plain" id="leave2">Main menu</button></div>
 </div></section>
 
 <div class="modal" id="how" role="dialog" aria-label="How to play" hidden><div class="panel wide"><h2>How to play</h2>
-  <p>Clear three waves, then the boss, in each of three districts. Everyone fights the same machines, and bigger teams face more of them.</p>
+  <p>Clear three waves, then the boss, in each of three lands. Everyone fights the same army, and bigger teams face more asuras.</p>
   <table class="keys"><thead><tr><th>Do this</th><th>Phone</th><th>Computer</th></tr></thead><tbody>
-  <tr><td>Move, sprint</td><td>Left thumb, push further to sprint</td><td>WASD, Shift</td></tr><tr><td>Look around</td><td>Drag on the right</td><td>Mouse</td></tr><tr><td>Punch, 3-hit combo</td><td>Hit (hold)</td><td>Click or J (hold)</td></tr><tr><td>Powers</td><td>Three round buttons</td><td>Q, E, R</td></tr><tr><td>Ultimate</td><td>Large button, when ready</td><td>X</td></tr><tr><td>Jump, then fly</td><td>Jump twice</td><td>Space twice</td></tr><tr><td>Up and down in the air</td><td>Hold Up or Down, or look and fly</td><td>Space, V</td></tr><tr><td>Dodge</td><td>Dodge</td><td>C or right click</td></tr><tr><td>Revive a friend</td><td>Hold Revive beside them</td><td>Hold F</td></tr></tbody></table>
-  <p>Red marks show where a hit will land. Jump or fly over red waves. Punch while falling to slam the ground. Green capsules give back 25 health.</p><button class="close go">Got it</button></div></div>
+  <tr><td>Move, sprint</td><td>Left thumb, push further to sprint</td><td>WASD, Shift</td></tr><tr><td>Look around</td><td>Drag on the right</td><td>Mouse</td></tr><tr><td>Attack</td><td>Strike or Shoot (hold)</td><td>Click or J (hold)</td></tr><tr><td>Powers</td><td>Five picture buttons</td><td>Q, E, R, T, Y or 1 to 5</td></tr><tr><td>Ultimate</td><td>Large picture button, when ready</td><td>X</td></tr><tr><td>Jump, then fly</td><td>Jump twice</td><td>Space twice</td></tr><tr><td>Up and down in the air</td><td>Hold Up or Down, or look and fly</td><td>Space, V</td></tr><tr><td>Dodge</td><td>Dodge</td><td>C or right click</td></tr><tr><td>Revive a friend</td><td>Hold Revive beside them</td><td>Hold F</td></tr></tbody></table>
+  <p>Red marks show where a hit will land. Jump or fly over red waves. Strike while falling to slam the ground. Green capsules give back 25 health. If your health runs out you sit in meditation until a friend helps you up.</p><button class="close go">Got it</button></div></div>
 <div class="modal" id="set" role="dialog" aria-label="Settings" hidden><div class="panel"><h2>Settings</h2>
   <label>Music<input type="range" id="mus" min="0" max="100" value="50"></label><label>Sound effects<input type="range" id="sfx" min="0" max="100" value="70"></label><label>Look speed<input type="range" id="look" min="10" max="100" value="50"></label>
   <label>Graphics<select id="gfx"><option value="0">Low, for older phones</option><option value="1">Medium</option><option value="2">High, with glow</option></select></label><label class="check"><input type="checkbox" id="shk" checked> Screen shake</label>

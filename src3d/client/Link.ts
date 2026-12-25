@@ -16,7 +16,7 @@ export class Link {
 
   /** A private seat key, kept for this tab, so a dropped player gets the same seat back. */
   private token() {
-    const k = 'nm-seat-' + this.code; let t = this.seats.get(k) ?? null; if (!t) try { t = sessionStorage.getItem(k); } catch { /* storage blocked */ }
+    const k = 'dv-seat-' + this.code; let t = this.seats.get(k) ?? null; if (!t) try { t = sessionStorage.getItem(k); } catch { /* storage blocked */ }
     if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); try { sessionStorage.setItem(k, t); } catch { /* storage blocked */ } }
     this.seats.set(k, t); return t;
   }

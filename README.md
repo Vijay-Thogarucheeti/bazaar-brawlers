@@ -98,13 +98,14 @@ Ten heroes with their own attack, special and passive; three levels of three wav
 - iPhones on silent mode may mute the sound.
 - Free Cloudflare accounts have daily limits. Heavy all-day use needs a paid plan.
 
-## Neon Monsoon (3D), at `/3d/`
+## Devasura (3D), at `/3d/` and the main link
 
-An original 3D co-op game for 1 to 10 players: ten heroes with four powers each, flying, three districts and three bosses.
-It shares this Worker and has its own rooms (`ArenaRoom` Durable Object), so both games run side by side.
+A 3D co-op game of the war between gods and asuras, for 1 to 10 players. Hanuman, Ravana, Karna, Indra, Ram, Agni, Ganesha, Durga, Shiva and Vishnu, each with six powers, flying, three lands and three asura kings.
+It shares this Worker with the first game (now at `/classic`) and has its own rooms (`ArenaRoom` Durable Object).
 
-- `src3d/shared` rules, hero and level data, movement; `src3d/server` the fight and the rooms; `src3d/client` graphics, controls, sound
-- `public3d/heroes` the hero models (`.bin`) and portraits; `tools3d` the Blender (bpy) scripts that made the models
+- `src3d/shared` rules, power and level data, movement; `src3d/server` the fight and the rooms; `src3d/client` graphics, controls, sound
+- `public3d/heroes` the models (`.bin.gz`) and their painted textures; `public3d/art` portraits and power pictures
+- `tools3d` the Blender (bpy) scripts that build the models: `python3 gods.py OUT [name...]`. They wrap the owner's character sheets onto 3D bodies, and need those sheets plus the MakeHuman base files
 - `npm test` runs both games' tests; `npm run online3d -- http://localhost:8787 10 full` plays a full online game with ten bots
 
-Hero bodies start from the MakeHuman base mesh and other CC0 (public domain) assets. The clothes, characters, machines, city, music and sounds are original. Rendering uses three.js (MIT). Fonts: Teko and Hind (OFL).
+Figures: painted from character sheets supplied by the project owner, on the MakeHuman base mesh (CC0). World, effects, music and sounds are made in code. Rendering uses three.js (MIT). Fonts: Teko and Hind (OFL).
