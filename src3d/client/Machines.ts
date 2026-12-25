@@ -27,7 +27,7 @@ export class FoeBatch {
   }
 }
 
-export interface BossPose { t: number; a: number; hot: number; angry: number; shield: number; speed: number }
+export interface BossPose { t: number; a: number; hot: number; angry: number; shield: number; speed: number; /** the power it is calling on */ mv: string }
 const SIZE: Record<string, { s: number; y: number; fly: boolean; rim: string }> = { mahisha: { s: 4.5, y: -4.2, fly: false, rim: '#ff5a2a' }, vritra: { s: 4.6, y: -4.6, fly: true, rim: '#ffb04a' }, indrajit: { s: 4.0, y: -4.2, fly: false, rim: '#8a6aff' } };
 export class BossView {
   root = new THREE.Group(); private rig: Rig | null = null; private shell: THREE.Mesh; private inv: THREE.Mesh; private a = 0; private at = 0; private spin = 0;
@@ -35,7 +35,7 @@ export class BossView {
   pose(p: BossPose, dt: number) {
     if (p.a !== this.a) { this.a = p.a; this.at = p.t; } const e = p.t - this.at, z = SIZE[this.id]; this.shell.visible = p.shield > 0; this.inv.visible = p.a === 5 || p.a === 4; this.shell.rotation.y += dt; if (p.shield > 0) this.shell.scale.setScalar(.92 + .08 * p.shield / 100); this.root.rotation.z = p.a === 3 ? Math.sin(p.t * 9) * .06 : 0; const r = this.rig; if (!r) return;
     if (this.id === 'vritra') { this.serpent(r, p, e, dt); const u = r.mat.userData.u; u.uFlash.value = p.hot > 0 ? .14 : 0; u.uGlow.value = 1.3 + p.angry; u.uAura.value = .1 + p.angry * .25; r.root.position.y = z.y + Math.sin(p.t * 1.3) * .35; return; }
-    const mv = p.a === 1 ? (e < .75 ? 'slam' : 'ult') : p.a === 2 ? 'push' : p.a === 3 ? 'hurt' : p.a === 4 ? 'cheer' : p.a === 5 ? 'grow' : '', t = p.a === 1 ? (e < .75 ? e * .72 : (e - .75) * .9) : p.a === 2 ? .2 : p.a === 3 ? .12 : e; r.pose({ a: mv, t, speed: z.fly ? 2 : p.speed, fly: z.fly, climb: 0, lean: 0, aim: 0, kind: this.id === 'vritra' ? 5 : 0 }, dt * .7, this.root.rotation.y); const u = r.mat.userData.u; u.uFlash.value = p.hot > 0 ? .16 : p.angry * .02; u.uGlow.value = 1.2 + p.angry * .8 + (p.a === 1 ? 1.5 : 0); u.uAura.value = p.angry * .25; r.root.position.y = z.y + (z.fly || this.id === 'indrajit' ? Math.sin(p.t * 1.6) * .3 : 0); this.spin += dt;
+    { const G = p.mv === 'pralaya' ? 1.38 : 1, k = r.root.scale.x; r.root.scale.setScalar(k + (z.s * G - k) * Math.min(1, dt * 3)); } const call = p.a === 1 && p.mv ? ({ guard: 'pray', trident: 'pray', illusion: 'pray', horde: 'raise', fury: 'raise', bind: 'raise', pralaya: 'grow', barrage: 'throw', gore: 'push' } as Record<string, string>)[p.mv] : ''; const mv = call ? call : p.a === 1 ? (e < .75 ? 'slam' : 'ult') : p.a === 2 ? 'push' : p.a === 3 ? 'hurt' : p.a === 4 ? 'cheer' : p.a === 5 ? 'grow' : '', t = call ? (call === 'pray' ? .5 : call === 'grow' ? Math.min(.7, e * .5) : call === 'throw' ? (e * 1.4) % .42 : Math.min(.36, e * .5)) : p.a === 1 ? (e < .75 ? e * .72 : (e - .75) * .9) : p.a === 2 ? .2 : p.a === 3 ? .12 : e; r.pose({ a: mv, t, speed: z.fly ? 2 : p.speed, fly: z.fly, climb: 0, lean: 0, aim: 0, kind: this.id === 'vritra' ? 5 : 0 }, dt * .7, this.root.rotation.y); const u = r.mat.userData.u; u.uFlash.value = p.hot > 0 ? .16 : p.angry * .02; u.uGlow.value = 1.2 + p.angry * .8 + (p.a === 1 ? 1.5 : 0); u.uAura.value = p.angry * .25; r.root.position.y = z.y + (z.fly || this.id === 'indrajit' ? Math.sin(p.t * 1.6) * .3 : 0); this.spin += dt;
   }
   /** eight heads that watch, rear back and strike; wings that beat; a body that coils */
   private E = new THREE.Euler(); private Q = new THREE.Quaternion(); private serpent(r: Rig, p: BossPose, e: number, dt: number) {

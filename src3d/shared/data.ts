@@ -3,8 +3,8 @@ export const TICK = 30, DT = 1 / TICK, SNAP_EVERY = 2, MAX_PLAYERS = 10;
 export const BAL = {
   hp: 100, kitHeal: 25, kitTtl: 10, kitEvery: [7, 12] as [number, number], reviveTime: 3, reviveRange: 3.2, reviveHp: 45, invuln: .7,
   stamina: 100, dodgeCost: 26, boostCost: 9, staminaRegen: 24, ultMax: 100,
-  enemyCount: (n: number) => 1 + .42 * (n - 1), enemyHp: (n: number) => 1 + .13 * (n - 1), enemyDmg: (n: number) => Math.min(1.3, .68 + .085 * (n - 1)),
-  bossHp: (n: number) => 1 + .95 * (n - 1), bossRest: (n: number) => Math.max(.75, 1.4 - .12 * (n - 1)), maxAlive: (n: number) => 5 + Math.round(1.7 * n),
+  enemyCount: (n: number) => 1 + .24 * (n - 1), enemyHp: (n: number) => 1 + .13 * (n - 1), enemyDmg: (n: number) => Math.min(1.3, .68 + .085 * (n - 1)),
+  bossHp: (n: number) => 1 + .95 * (n - 1), bossRest: (n: number) => Math.max(.75, 1.4 - .12 * (n - 1)), maxAlive: (n: number) => 4 + Math.round(.9 * n),
   /** However many players attack, a boss loses at most this share of its health per second. */
   bossMaxLoss: .028, gates: [.66, .33],
 };
@@ -72,18 +72,21 @@ export type Brain = 'melee' | 'flyer' | 'heavy';
 export interface Foe { name: string; brain: Brain; hp: number; dmg: number; speed: number; range: number; r: number; h: number; cd: number; wind: number; hover?: number }
 /** The asura army. */
 export const FOES: Record<string, Foe> = {
-  asura: { name: 'Rakshasa soldier', brain: 'melee', hp: 36, dmg: 8, speed: 5.4, range: 2.5, r: .8, h: 1.9, cd: 1.5, wind: .42 },
-  garut: { name: 'Winged rakshasa', brain: 'flyer', hp: 28, dmg: 7, speed: 6, range: 22, r: .9, h: 1.9, cd: 2.3, wind: .55, hover: 6 },
-  raksha: { name: 'Rakshasa berserker', brain: 'heavy', hp: 120, dmg: 16, speed: 4, range: 3.6, r: 1.5, h: 3.6, cd: 2.4, wind: .85 },
+  asura: { name: 'Rakshasa soldier', brain: 'melee', hp: 46, dmg: 8, speed: 5.4, range: 2.5, r: .8, h: 1.9, cd: 1.5, wind: .42 },
+  garut: { name: 'Winged rakshasa', brain: 'flyer', hp: 34, dmg: 7, speed: 6, range: 22, r: .9, h: 1.9, cd: 2.3, wind: .55, hover: 6 },
+  raksha: { name: 'Rakshasa berserker', brain: 'heavy', hp: 150, dmg: 16, speed: 4, range: 3.6, r: 1.5, h: 3.6, cd: 2.4, wind: .85 },
 };
-export type Move = 'beam' | 'ring' | 'rain' | 'dash' | 'volley' | 'summon' | 'shield' | 'blink';
-export interface BossDef { id: string; name: string; title: string; hp: number; dmg: number; speed: number; r: number; /** centre height */ y: number; rest: number; moves: [Move, number][]; adds: string[] }
+/** Boss powers, from the picture sheets. */
+export type Move = 'charge' | 'smash' | 'gore' | 'guard' | 'trident' | 'horde' | 'pralaya' | 'breath' | 'claw' | 'roar' | 'stars' | 'barrage' | 'maya' | 'bind' | 'illusion' | 'fury';
+/** How an enemy hazard looks. */
+export const STYLE = { plain: 0, smash: 1, gore: 2, stars: 3, trident: 4, fury: 5, claw: 6, pralaya: 7, illusion: 8, bind: 9, breath: 10, roar: 11, charge: 12, maya: 13, blade: 14 } as const;
+export interface BossDef { id: string; name: string; title: string; hp: number; dmg: number; speed: number; r: number; /** centre height */ y: number; rest: number; moves: [Move, number, string][]; adds: string[] }
 export interface Level { name: string; text: string; seed: number; foeHp: number; foeDmg: number; waves: Record<string, number>[]; boss: BossDef }
 export const LEVELS: Level[] = [
-  { name: 'Gates of Swarga', text: 'The asura army has reached the city of the gods.', seed: 11, foeHp: 1, foeDmg: 1, waves: [{ asura: 5, garut: 1 }, { asura: 5, garut: 3 }, { asura: 5, garut: 2, raksha: 2 }],
-    boss: { id: 'mahisha', name: 'Mahishasura', title: 'The buffalo demon who drove the gods from heaven', hp: 1150, dmg: 14, speed: 4.2, r: 3.6, y: 4.2, rest: 1.8, moves: [['ring', 3], ['beam', 2.6], ['rain', 2.2], ['summon', 1.2]], adds: ['asura', 'asura', 'garut'] } },
-  { name: 'Kurukshetra', text: 'A storm covers the great battlefield.', seed: 29, foeHp: 1.35, foeDmg: 1.2, waves: [{ asura: 5, garut: 3 }, { asura: 6, garut: 4, raksha: 1 }, { asura: 5, garut: 4, raksha: 3 }],
-    boss: { id: 'vritra', name: 'Vritra', title: 'The serpent who swallowed all the waters', hp: 1500, dmg: 16, speed: 9, r: 3.4, y: 7, rest: 1.5, moves: [['dash', 3], ['volley', 3], ['rain', 2.4], ['beam', 1.8], ['summon', 1.1]], adds: ['garut', 'garut', 'asura'] } },
-  { name: 'Golden Lanka', text: 'Midnight in the city of gold. The phantom prince is waiting.', seed: 53, foeHp: 1.75, foeDmg: 1.4, waves: [{ asura: 7, garut: 3 }, { asura: 6, garut: 5, raksha: 2 }, { asura: 7, garut: 4, raksha: 4 }],
-    boss: { id: 'indrajit', name: 'Indrajit', title: 'The phantom prince who defeated Indra himself', hp: 1900, dmg: 18, speed: 5, r: 3.2, y: 5.5, rest: 1.25, moves: [['volley', 3], ['beam', 2.6], ['blink', 2], ['rain', 2.6], ['ring', 2], ['shield', 1.4], ['summon', 1.2]], adds: ['asura', 'garut', 'raksha'] } },
+  { name: 'Gates of Swarga', text: 'The asura army has reached the city of the gods.', seed: 11, foeHp: 1, foeDmg: 1, waves: [{ asura: 3 }, { asura: 3, garut: 1 }, { asura: 2, garut: 1, raksha: 1 }],
+    boss: { id: 'mahisha', name: 'Mahishasura', title: 'The buffalo demon who drove the gods from heaven', hp: 1150, dmg: 14, speed: 4.2, r: 3.6, y: 4.2, rest: 1.8, moves: [['charge', 2.6, 'Demonic Charge'], ['smash', 3, 'Titan Smash'], ['gore', 2.6, 'Horn Gore'], ['trident', 2.2, 'Avatar of Creation'], ['guard', 1.2, 'Buffalo Hide Barrier'], ['horde', .8, 'Demon Horde'], ['pralaya', 1.6, 'Pralaya Cosmic Form']], adds: ['asura', 'asura', 'garut'] } },
+  { name: 'Kurukshetra', text: 'A storm covers the great battlefield.', seed: 29, foeHp: 1.35, foeDmg: 1.2, waves: [{ asura: 3, garut: 1 }, { asura: 3, garut: 2 }, { asura: 3, garut: 1, raksha: 1 }],
+    boss: { id: 'vritra', name: 'Vritra', title: 'The serpent who swallowed all the waters', hp: 1500, dmg: 16, speed: 9, r: 3.4, y: 7, rest: 1.5, moves: [['breath', 3, 'Cosmic Breath'], ['claw', 2.8, 'Void Claw'], ['roar', 2.4, 'Dread Roar'], ['stars', 2.4, 'Primal Dominion'], ['guard', 1.2, 'Cosmic Scale Shield'], ['horde', .8, 'Spawn of Chaos'], ['pralaya', 1.6, 'Pralaya Cosmic Void']], adds: ['garut', 'garut', 'asura'] } },
+  { name: 'Golden Lanka', text: 'Midnight in the city of gold. The phantom prince is waiting.', seed: 53, foeHp: 1.75, foeDmg: 1.4, waves: [{ asura: 4, garut: 1 }, { asura: 3, garut: 2, raksha: 1 }, { asura: 3, garut: 2, raksha: 2 }],
+    boss: { id: 'indrajit', name: 'Indrajit', title: 'The phantom prince who defeated Indra himself', hp: 1900, dmg: 18, speed: 5, r: 3.2, y: 5.5, rest: 1.25, moves: [['barrage', 3, 'Phantom Barrage'], ['maya', 2, 'Maya Shield'], ['bind', 2.4, 'Serpentine Bind'], ['illusion', 2, "Brahma's Illusion"], ['fury', 2.6, "Indra's Fury"], ['guard', 1.2, 'Phantom Veil Barrier'], ['horde', .7, 'Phantom Army'], ['pralaya', 1.6, 'Pralaya Cosmic Illusion']], adds: ['asura', 'garut', 'raksha'] } },
 ];
