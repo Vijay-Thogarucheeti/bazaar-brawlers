@@ -1,3 +1,4 @@
+import { pickAim } from '../shared/aim';
 import { BAL, BossDef, DT, FOES, GIANT, GIANT_TIME, Hero, HEROES, heroOf, LEVELS, Move, Power, STYLE, ULT } from '../shared/data';
 import { Body, H, Input, jumpBody, stepBody } from '../shared/move';
 import { ClientMsg, Ev, MOVES, Q, Snap } from '../shared/net';
@@ -41,9 +42,7 @@ export class Sim {
   private play(p: Player, move: string, len = LEN[move] ?? .5) { p.move = move; p.moveT = 0; p.moveLen = len; }
   /** The enemy you most likely mean: close to your aim, with wide help for thumbs. */
   private target(p: Player, range: number, cone = .75) {
-    let best: Mob | null = null, bs = 1e9; const ax = Math.sin(p.aimY) * Math.cos(p.aimP), ay = Math.sin(p.aimP), az = Math.cos(p.aimY) * Math.cos(p.aimP);
-    for (const m of this.mobs) { if (m.dead || m.state === 'blink') continue; const c = this.mid(m), dx = c.x - p.x, dy = c.y - p.y - 1.2, dz = c.z - p.z, d = Math.hypot(dx, dy, dz); if (d - m.r > range) continue; const ang = Math.acos(clamp((dx * ax + dy * ay * .5 + dz * az) / (d || 1), -1, 1)); if (ang > cone + (d < 5 ? 1.1 : 0) + m.r / (d + 1)) continue; const s = d * (1 + ang * 1.6); if (s < bs) { bs = s; best = m; } }
-    return best;
+    return pickAim(this.mobs.filter(m => !m.dead && m.state !== 'blink').map(m => ({ ...this.mid(m), r: m.r, m })), p, p.aimY, p.aimP, range, this.boxes, cone)?.m ?? null;
   }
   private mid(m: Mob) { return { x: m.x, y: m.y + (m.boss ? 0 : m.h / 2), z: m.z }; }
   private near(x: number, y: number, z: number, r: number) { return this.mobs.filter(m => !m.dead && d3(this.mid(m), x, y, z) < r + m.r); }
