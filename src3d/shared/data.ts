@@ -20,6 +20,8 @@ export interface Power {
 }
 export interface Hero { id: string; name: string; job: string; line: string; color: string; accent: string; speed: number; taken: number; punch: number; attack: string; bow?: boolean; bars: [number, number, number]; powers: Power[] }
 export const ULT = 5;
+/** An ultimate makes its caster as big as a boss (GIANT = model scale) for GIANT_TIME seconds. */
+export const GIANT = 4.4, GIANT_TIME = 8;
 const P = (name: string, text: string, shape: Shape, look: Look, cd: number, dmg: number, r: number, range: number, move: string, o: Partial<Power> = {}): Power => ({ name, text, shape, look, cd, dmg, r, range, move, ...o });
 /** powers[0..4] are skills; powers[5] is the ultimate, charged by dealing damage. */
 export const HEROES: Hero[] = [
@@ -70,8 +72,8 @@ export type Brain = 'melee' | 'flyer' | 'heavy';
 export interface Foe { name: string; brain: Brain; hp: number; dmg: number; speed: number; range: number; r: number; h: number; cd: number; wind: number; hover?: number }
 /** The asura army. */
 export const FOES: Record<string, Foe> = {
-  asura: { name: 'Rakshasa soldier', brain: 'melee', hp: 36, dmg: 8, speed: 7, range: 2.5, r: .8, h: 1.9, cd: 1.5, wind: .42 },
-  garut: { name: 'Winged rakshasa', brain: 'flyer', hp: 28, dmg: 7, speed: 7.5, range: 22, r: .9, h: 1.9, cd: 2.3, wind: .55, hover: 6 },
+  asura: { name: 'Rakshasa soldier', brain: 'melee', hp: 36, dmg: 8, speed: 5.4, range: 2.5, r: .8, h: 1.9, cd: 1.5, wind: .42 },
+  garut: { name: 'Winged rakshasa', brain: 'flyer', hp: 28, dmg: 7, speed: 6, range: 22, r: .9, h: 1.9, cd: 2.3, wind: .55, hover: 6 },
   raksha: { name: 'Rakshasa berserker', brain: 'heavy', hp: 120, dmg: 16, speed: 4, range: 3.6, r: 1.5, h: 3.6, cd: 2.4, wind: .85 },
 };
 export type Move = 'beam' | 'ring' | 'rain' | 'dash' | 'volley' | 'summon' | 'shield' | 'blink';
