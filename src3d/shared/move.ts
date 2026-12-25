@@ -1,14 +1,14 @@
 import { BAL } from './data';
-import { Box, collide } from './world';
+import { Boxes, collide } from './world';
 /** One movement step, shared by the server (truth) and the browser (prediction). */
 export interface Body { x: number; y: number; z: number; vx: number; vy: number; vz: number; ground: boolean; fly: boolean; stam: number }
 export interface Input { /** direction on the ground, -1..1 */ x: number; z: number; /** -1 down, 1 up */ v: number; boost: boolean }
 export const GRAV = 30, JUMP = 12.5, H = 1.8, R = .5;
-export function stepBody(b: Body, i: Input, speed: number, boxes: Box[], dt: number, slow = 1) {
+export function stepBody(b: Body, i: Input, speed: number, boxes: Boxes, dt: number, slow = 1) {
   let l = Math.hypot(i.x, i.z), ix = i.x, iz = i.z; if (l > 1) { ix /= l; iz /= l; l = 1; }
-  const boost = i.boost && b.stam > 1 && (l > .3 || (b.fly && i.v !== 0)), top = speed * slow * (b.fly ? (boost ? 2.7 : 1.55) : boost ? 1.5 : 1), k = 1 - Math.exp(-(b.fly ? 4.5 : b.ground ? 14 : 5) * dt);
-  b.vx += (ix * top - b.vx) * k; b.vz += (iz * top - b.vz) * k; b.stam = Math.max(0, Math.min(BAL.stamina, b.stam + (boost ? -BAL.boostCost : BAL.staminaRegen) * dt));
-  if (b.fly) b.vy += (i.v * speed * 1.1 * (boost ? 1.5 : 1) - b.vy) * k; else b.vy = Math.max(-38, b.vy - GRAV * dt);
+  const boost = i.boost && b.stam > 1 && (l > .3 || (b.fly && i.v !== 0)), top = speed * slow * (b.fly ? (boost ? 4 : 1.8) : boost ? 1.75 : 1), k = 1 - Math.exp(-(b.fly ? (l > .1 ? 3.1 : 2.1) : b.ground ? (l > .1 ? 11 : 15) : 4) * dt);
+  b.vx += (ix * top - b.vx) * k; b.vz += (iz * top - b.vz) * k; b.stam = Math.max(0, Math.min(BAL.stamina, b.stam + (boost ? -BAL.boostCost * (b.fly ? .8 : 1) : BAL.staminaRegen) * dt));
+  if (b.fly) b.vy += (i.v * speed * (boost ? 3 : 1.35) - b.vy) * k; else b.vy = Math.max(-38, b.vy - GRAV * dt);
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.ground = collide(boxes, b, R, H);
   if (b.fly && b.ground && i.v < 0) b.fly = false; // land by flying into the ground
 }

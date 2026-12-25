@@ -70,9 +70,9 @@ export type Brain = 'melee' | 'flyer' | 'heavy';
 export interface Foe { name: string; brain: Brain; hp: number; dmg: number; speed: number; range: number; r: number; h: number; cd: number; wind: number; hover?: number }
 /** The asura army. */
 export const FOES: Record<string, Foe> = {
-  asura: { name: 'Asura', brain: 'melee', hp: 36, dmg: 8, speed: 7, range: 2.5, r: .8, h: 1.9, cd: 1.5, wind: .42 },
-  garut: { name: 'Winged asura', brain: 'flyer', hp: 28, dmg: 7, speed: 7.5, range: 22, r: .9, h: 1.9, cd: 2.3, wind: .55, hover: 6 },
-  raksha: { name: 'Rakshasa', brain: 'heavy', hp: 120, dmg: 16, speed: 4, range: 3.6, r: 1.5, h: 3.6, cd: 2.4, wind: .85 },
+  asura: { name: 'Rakshasa soldier', brain: 'melee', hp: 36, dmg: 8, speed: 7, range: 2.5, r: .8, h: 1.9, cd: 1.5, wind: .42 },
+  garut: { name: 'Winged rakshasa', brain: 'flyer', hp: 28, dmg: 7, speed: 7.5, range: 22, r: .9, h: 1.9, cd: 2.3, wind: .55, hover: 6 },
+  raksha: { name: 'Rakshasa berserker', brain: 'heavy', hp: 120, dmg: 16, speed: 4, range: 3.6, r: 1.5, h: 3.6, cd: 2.4, wind: .85 },
 };
 export type Move = 'beam' | 'ring' | 'rain' | 'dash' | 'volley' | 'summon' | 'shield' | 'blink';
 export interface BossDef { id: string; name: string; title: string; hp: number; dmg: number; speed: number; r: number; /** centre height */ y: number; rest: number; moves: [Move, number][]; adds: string[] }
@@ -82,6 +82,6 @@ export const LEVELS: Level[] = [
     boss: { id: 'mahisha', name: 'Mahishasura', title: 'The buffalo demon who drove the gods from heaven', hp: 1150, dmg: 14, speed: 4.2, r: 3.6, y: 4.2, rest: 1.8, moves: [['ring', 3], ['beam', 2.6], ['rain', 2.2], ['summon', 1.2]], adds: ['asura', 'asura', 'garut'] } },
   { name: 'Kurukshetra', text: 'A storm covers the great battlefield.', seed: 29, foeHp: 1.35, foeDmg: 1.2, waves: [{ asura: 5, garut: 3 }, { asura: 6, garut: 4, raksha: 1 }, { asura: 5, garut: 4, raksha: 3 }],
     boss: { id: 'vritra', name: 'Vritra', title: 'The serpent who swallowed all the waters', hp: 1500, dmg: 16, speed: 9, r: 3.4, y: 7, rest: 1.5, moves: [['dash', 3], ['volley', 3], ['rain', 2.4], ['beam', 1.8], ['summon', 1.1]], adds: ['garut', 'garut', 'asura'] } },
-  { name: 'Golden Lanka', text: 'Midnight in the city of gold. The last asura king is waiting.', seed: 53, foeHp: 1.75, foeDmg: 1.4, waves: [{ asura: 7, garut: 3 }, { asura: 6, garut: 5, raksha: 2 }, { asura: 7, garut: 4, raksha: 4 }],
-    boss: { id: 'naraka', name: 'Narakasura', title: 'The king who stole the light of heaven', hp: 1900, dmg: 18, speed: 5, r: 3.2, y: 5.5, rest: 1.25, moves: [['volley', 3], ['beam', 2.6], ['blink', 2], ['rain', 2.6], ['ring', 2], ['shield', 1.4], ['summon', 1.2]], adds: ['asura', 'garut', 'raksha'] } },
+  { name: 'Golden Lanka', text: 'Midnight in the city of gold. The phantom prince is waiting.', seed: 53, foeHp: 1.75, foeDmg: 1.4, waves: [{ asura: 7, garut: 3 }, { asura: 6, garut: 5, raksha: 2 }, { asura: 7, garut: 4, raksha: 4 }],
+    boss: { id: 'indrajit', name: 'Indrajit', title: 'The phantom prince who defeated Indra himself', hp: 1900, dmg: 18, speed: 5, r: 3.2, y: 5.5, rest: 1.25, moves: [['volley', 3], ['beam', 2.6], ['blink', 2], ['rain', 2.6], ['ring', 2], ['shield', 1.4], ['summon', 1.2]], adds: ['asura', 'garut', 'raksha'] } },
 ];

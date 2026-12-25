@@ -14,7 +14,7 @@ export type QSnap = [number, number, number, number, number, number];
 export type HSnap = number[];
 export interface BossSnap { id: number; k: string; x: number; y: number; z: number; w: number; a: number; hp: number; max: number; sh: number; inv: number }
 export type Ev = (string | number)[];
-export interface Snap { t: 's'; k: number; lv: number; left: number; wave: number; mode: string; p: PSnap[]; e: ESnap[]; q: QSnap[]; h: HSnap[]; kits: [number, number, number, number, number][]; boss: BossSnap | null; ev: Ev[] }
+export interface Snap { t: 's'; k: number; lv: number; left: number; wave: number; mode: string; /** where the fight is */ st: [number, number]; p: PSnap[]; e: ESnap[]; q: QSnap[]; h: HSnap[]; kits: [number, number, number, number, number][]; boss: BossSnap | null; ev: Ev[] }
 export type ServerMsg = { t: 'welcome'; you: number; code: string } | { t: 'room'; phase: Phase; level: number; host: number; seats: SeatInfo[]; dup: boolean } | { t: 'note'; msg: string } | { t: 'err'; code: ErrCode; msg: string }
   | { t: 'end'; kind: 'clear' | 'defeat' | 'victory'; level: number; stats: StatRow[]; kills: number; dmg: number; secs: number; auto: number } | Snap;
 /** 'i' is held input: move x/z, vertical, buttons (1 attack 2 boost 4 revive), aim yaw and pitch. 'b' is a single press: jump, dodge, land, or power 0-5. */

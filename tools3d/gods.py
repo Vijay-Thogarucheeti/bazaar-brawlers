@@ -203,40 +203,82 @@ def fiend(F,sk,eye='#ffd23a',tusk=1,ears=1,brow=1):
     side(f)
 def rags(F,m,G,ln=.40,puff=.30): dhoti(F,m,F.knee+.02,puff,pinch=0,n=1300,pic_=0); o=belt(F,G,.032); o['proj']=0; o['pat']=1; frontpanel(F,m,.05,.09,ln,pic_=0)['pat']=2; b=frontpanel(F,m,.07,.12,ln*.9,y0=F.yb+.13,pic_=0,back=1); b['pat']=2
 def rgb(h): return tuple(int(h[i:i+2],16)/255 for i in(1,3,5))
-def asura():
-    sk='#7d5488'; F=person('male',.9,0,rgb(sk),keepz=2); G,R,S=g_('#8a5a2c',.45),M_('#7a1420',.8),M_('#c8ccd4',.25,.9); fiend(F,sk); rags(F,R,G); jewels(F,G); side(lambda sx,S_:horn(F,M_('#2a1c1c',.5),sx,(.045,F.hd.y-.01,F.chin+.20),(.12,F.hd.y+.02,F.chin+.36),.024,(.05,0,0),6,nt=70)); longhair(F,M_('#1a0f14',.8),.16,n=400); o=chestplate(F,G,.34,n=600); o['proj']=0; o['pat']=1; held(F,sword(S,G,.85,.26),'.R'); F.sk['n']=2300; F.face['n']=900
-    d=lath([(.0,.05),(.05,.04),(.13,.02),(.20,-.01),(.21,-.02)],G,16); p,_=grip(F,'.L',.0); d.location=p+V((.05,-.02,0)); d.rotation_euler=(0,1.0,0); pat(F.add(d,'farmL',160),1); return F,dict(plain=1,sheet='hanuman',facelm='roar',tint=rgb('#7d5488'))
+def greaves(F,m,off=.014): side(lambda sx,S:F.piece(('lowerleg','foot'),[((0,0,F.ank+.03),(0,0,1)),((0,0,F.knee-.03),(0,0,-1))],off,m,smooth=6,n=360).__setitem__('proj',1))
+def tatters(F,m,G,zb=None,puff=.34,pal=.52,n=1500):
+    """torn war skirt, belt and front cloth, all painted from the sheet"""
+    dhoti(F,m,zb or F.knee-.02,puff,pinch=0,n=n); belt(F,G,.046); frontpanel(F,m,.07,.10,pal); frontpanel(F,m,.10,.16,pal*.95,y0=F.yb+.14,back=1)
+def shield(F,m,sh='oct',w=.19,h=.27):
+    p,_=grip(F,'.L',.0); P=[(-.6,1),(.6,1),(1,.55),(.85,-.4),(0,-1),(-.85,-.4),(-1,.55)] if sh=='oct' else [(math.cos(a),math.sin(a)) for a in np.arange(18)*.349]; vs=[(x*w,-.010-.03*(1-(x*x+z*z)*.5),z*h) for x,z in P]+[(x*w*.97,.012,z*h*.97) for x,z in P]+[(0,-.075,0)]; n=len(P); fs=[(i,(i+1)%n,2*n) for i in range(n)]+[tuple(range(2*n-1,n-1,-1))]+[(i,i+n,(i+1)%n+n,(i+1)%n) for i in range(n)]
+    o=flat([V(v)+p+V((.05,-.06,.02)) for v in vs],fs,m); pat(F.add(o,'farmL',90),1); o=torus(m,None,p+V((.05,-.075,.02)),.055,.014,(1.57,0,0)); pat(F.add(o,'farmL',80),1)
+def cleaver(m,h,L=.95): return [N0(flat([(-.045,0,.10),(.045,.0,.10),(.085,0,.10+L*.82),(.150,0,.10+L*.84),(-.02,0,.10+L),(-.075,0,.10+L*.80)]+[(-.040,.022,.12),(.015,.022,.12),(.045,.022,.10+L*.80),(-.055,.022,.10+L*.80)]+[(-.040,-.022,.12),(.015,-.022,.12),(.045,-.022,.10+L*.80),(-.055,-.022,.10+L*.80)],[(6,7,8,9),(13,12,11,10),(0,1,7,6),(1,2,8,7),(2,3,4,8),(4,5,9,8),(5,0,6,9),(1,0,10,11),(2,1,11,12),(4,3,2,12),(5,4,12,13),(0,5,13,10)],m),40,6),N0(cyl(h,None,(0,0,-.20),(0,0,.10),.018,None,0,8),40,2),N0(cube(h,None,(0,0,.10),(.17,.045,.03),bev=0),12),N0(ball(h,None,(0,0,-.21),.028),40)]
+def spiked(F,m,k=4,ln=.12):
+    def f(sx,S):
+        p=V(F.H['upperarm01'+S])
+        for i in range(k): a=-.9+1.8*i/(k-1); q=p+V((sx*(.035+.03*math.cos(a)),math.sin(a)*.085,.085-.02*abs(a))); F.add(pat(spike(m,q,q+V((sx*(.045+.02*(i%2)),math.sin(a)*.05,ln*(1-.18*abs(a)))),.018,seg=5,n=3),6),'clav'+S[1],18)
+    side(f)
+def ears(F,c): side(lambda sx,S:F.add(pat(spike(M_(c,.6),(sx*.068,F.hd.y+.0,F.chin+.10),(sx*.15,F.hd.y+.05,F.chin+.17),.026,(0,.02,0),flatk=.4),5),'head',40))
+def trooper(heavy=.15,mus=1,face='soldier',mul=(1.1,1.05,1.1),weapon=1,ph=.0):
+    F=person('male',mus,heavy,(.40,.34,.40),keepz=2,faces=[('head/head-square',.6),('chin/chin-width-incr',.6)]); G,C_,S=g_('#6a5638',.45,.7),M_('#4a2420',.85),M_('#8a8a92',.35,.8); tatters(F,C_,G,n=700); chestplate(F,G,.26,n=700); greaves(F,G); pauldron(F,g_('#3a342e',.42,.8),1.18,3); spiked(F,g_('#8a8a88',.35,.8),4,.085); jewels(F,g_('#5a4a34',.45,.7),ank=False,wl=.24); ears(F,'#54464e')
+    o=F.piece(('head',),[((0,F.hd.y-.045,F.hd.z+.145),(0,.86,.62))],.010,M_('#17110f',.6),smooth=10,n=240); o['pat']=4; pat(F.add(tube(smooth_path([(0,F.hd.y+.10,F.hd.z+.17),(0,F.hd.y+.16,F.hd.z+.14),(0,F.hd.y+.15,F.hd.z-.02),(0,F.hd.y+.13,F.hd.z-.16)],8),.028,M_('#17110f',.7),6,lambda t:1.1-.7*t),'tail',70),4)
+    F.sk['n']=2300; F.face['n']=1300; return F,S,G
+SOL=dict(sheet='soldier',plain=1,bgt=-1,gam=.90,val=1.0,arm='R',armb='L',sat=1.12)
+def asura(): F,S,G=trooper(); held(F,cleaver(S,G,.98),'.R',tilt=.7); shield(F,g_('#7a5c34',.4,.7)); return F,dict(SOL,facelm='soldier')
+def rakshasa(): F,S,G=trooper(.7); held(F,cleaver(S,G,1.12),'.R',tilt=.8); spiked(F,g_('#8a8a88',.35,.8),6,.14); return F,dict(SOL,facelm='howl',mul=(1.30,.80,.74))
 def garutman():
-    sk='#a84a34'; F=person('male',.8,0,rgb(sk),keepz=2); G,R=g_('#a0702c',.4),M_('#2a1a2a',.8); fiend(F,sk,'#7dffd0'); rags(F,R,G,.34); jewels(F,G); W=M_('#45161c',.7); F.sk['n']=2000; F.face['n']=900; F.wings=1
-    side(lambda sx,S:horn(F,M_('#e0cfa8',.4),sx,(.03,F.hd.y-.02,F.chin+.21),(.06,F.hd.y+.12,F.chin+.40),.020,(.03,.04,0),6,nt=60))
+    F,S,G=trooper(0,.85); F.wings=1; W=M_('#4a2a30',.7); J_=[N0(cyl(M_('#3a2a24',.7),None,(0,0,-.7),(0,0,.62),.013,None,0,7),30,2),N0(spike(M_('#a878d8',.3,.3,.5),(0,0,.58),(0,0,1.0),.055,seg=4,n=3,flatk=.35),24,0)]; held(F,J_,'.R',tilt=0)
     for sx in(1,-1):
-        P=[(.03,.02),(.42,.52),(.95,.72),(1.45,.40),(1.20,.12),(1.05,-.18),(.82,-.02),(.66,-.36),(.46,-.14),(.28,-.42),(.10,-.22)]; vs=[(sx*x,F.yb+.12+.12*x,F.nk-.10+z) for x,z in P]+[(sx*.40,F.yb+.10,F.nk+.02)]; n=len(P); o=flat(vs,[(i,(i+1)%n,n) for i in range(n)],W); mod(o,'SOLIDIFY',thickness=.012); o['cape']=1; o['wing']=1; o['top']=F.nk; o['ln']=1.; o['n']=90; o['proj']=0; o['pat']=5
-        for q in((.42,.52),(.95,.72),(1.45,.40),(1.05,-.18),(.66,-.36),(.28,-.42)): o=tube([vs[0],(sx*q[0]*.5,F.yb+.13,F.nk-.06+q[1]*.6),(sx*q[0],F.yb+.12+.12*q[0],F.nk-.10+q[1])],.018,M_('#2a0f14',.6),5,lambda t:1.2-.8*t); o['cape']=1; o['wing']=1; o['top']=F.nk; o['ln']=1.; o['n']=40
-    return F,dict(plain=1,sheet='hanuman',facelm='roar',tint=rgb('#a84a34'))
-def rakshasa():
-    sk='#6f8450'; F=person('male',1,.75,rgb(sk),keepz=2); G,R=g_('#7a5a34',.5),M_('#4a2c1c',.85); fiend(F,sk,'#ff7a2a',tusk=1.8); rags(F,R,G,.42,.25); jewels(F,G,wl=.2); pauldron(F,G,1.25,2); side(lambda sx,S:horn(F,M_('#d8c8a0',.4),sx,(.06,F.hd.y,F.chin+.19),(.25,F.hd.y-.05,F.chin+.34),.036,(.03,-.02,-.06),7,nt=90)); longhair(F,M_('#5a1a10',.8),.20,.12,n=400); W=M_('#4a3020',.8); F.sk['n']=2600; F.face['n']=1000
-    held(F,[N0(lath([(.0,-.18),(.022,-.17),(.026,.2),(.075,.55),(.095,.80),(.07,.90),(.0,.93)],W,10),120,2)]+[N0(spike(G,(math.cos(a)*.07,math.sin(a)*.07,z),(math.cos(a)*.16,math.sin(a)*.16,z+.03),.022,seg=4,n=2),8,0) for z in(.58,.72,.85) for a in np.arange(5)*1.256+z*9],'.R',tilt=1.2); return F,dict(plain=1,sheet='hanuman',facelm='roar',tint=rgb('#6f8450'))
+        P=[(.03,.02),(.42,.52),(.95,.72),(1.45,.40),(1.20,.12),(1.05,-.18),(.82,-.02),(.66,-.36),(.46,-.14),(.28,-.42),(.10,-.22)]; vs=[(sx*x,F.yb+.14+.12*x,F.nk-.10+z) for x,z in P]+[(sx*.40,F.yb+.12,F.nk+.02)]; n=len(P); o=flat(vs,[(i,(i+1)%n,n) for i in range(n)],W); mod(o,'SOLIDIFY',thickness=.012); o['cape']=1; o['wing']=1; o['top']=F.nk; o['ln']=1.; o['n']=90; o['pat']=5
+        for q in((.42,.52),(.95,.72),(1.45,.40),(1.05,-.18),(.66,-.36),(.28,-.42)): o=tube([vs[0],(sx*q[0]*.5,F.yb+.15,F.nk-.06+q[1]*.6),(sx*q[0],F.yb+.14+.12*q[0],F.nk-.10+q[1])],.018,M_('#241418',.6),5,lambda t:1.2-.8*t); o['cape']=1; o['wing']=1; o['top']=F.nk; o['ln']=1.; o['n']=40
+    return F,dict(SOL,facelm='howl',mul=(.95,.95,1.25))
+def flail(m,h): r=[N0(cyl(h,None,(0,0,-.12),(0,0,.34),.014,None,0,8),40)]+[N0(torus(h,None,(.03+.022*i,0,.34-.045*i),.020,.006,(1.57,0,i*1.57)),40) for i in range(5)]; c=V((.15,0,.08)); return r+[N0(ball(m,None,c,.062),110)]+[N0(spike(m,c,c+V((math.cos(a)*math.cos(e),math.sin(a)*math.cos(e),math.sin(e)))*.115,.018,seg=4,n=2),8,0) for a in np.arange(5)*1.257 for e in(-.6,.6)]
+def spikemace(m,h): c=V((0,0,.46)); return [N0(cyl(h,None,(0,0,-.16),(0,0,.42),.015,None,0,8),40),N0(ball(m,None,c,.072),120)]+[N0(spike(m,c,c+V((math.cos(a)*math.cos(e),math.sin(a)*math.cos(e),math.sin(e)))*.13,.020,seg=4,n=2),8,0) for a in np.arange(6)*1.047 for e in(-.7,0,.7)]
+def spear_(m,h): return [N0(cyl(h,None,(0,0,-.7),(0,0,.62),.014,None,0,8),40,2),N0(spike(m,(0,0,.58),(0,0,1.02),.060,seg=4,n=4,flatk=.3),40,0)]
 def mahisha():
-    sk='#54424a'; F=person('male',1,.45,rgb(sk),keepz=2); G,R=g_('#b07a2a',.35),M_('#8a1218',.75); fiend(F,sk,'#ff5a1a',tusk=0,ears=0,brow=0); rags(F,R,G,.50,.35); jewels(F,G,wl=.2); pauldron(F,G,1.25,3); o=chestplate(F,G,.30,n=1200); o['proj']=0; o['pat']=1; c=F.chin; y=F.hd.y; K=M_(sk,.6)
-    D.objects.remove(F.face); [D.objects.remove(o) for o in list(D.objects) if o.get('hd')==3]
-    for p,r,sc in(((0,y+.02,c+.13),.125,(1.0,1.05,1.0)),((0,y-.10,c+.075),.088,(.95,1.35,.92)),((0,y-.20,c+.035),.066,(1.12,.9,.92))): F.add(pat(ball(K,None,p,r,sc),5),'head',420)
-    for sx in(1,-1): horn(F,M_('#1a1416',.35),sx,(.085,y+.0,c+.20),(.46,y-.10,c+.50),.055,(.16,-.02,-.10),11,nt=260); F.add(ball(M_('#ff6a1a',.2,0,1),None,(sx*.060,y-.150,c+.128),.018),'head',50); F.add(pat(spike(K,(sx*.11,y+.02,c+.13),(sx*.27,y+.05,c+.09),.038,(0,.02,-.02),flatk=.45),5),'head',50); F.add(ball(M_('#0d0809',.3),None,(sx*.030,y-.258,c+.048),.013),'head',30)
-    F.add(torus(G,None,(0,y-.262,c+.015),.030,.006,(1.4,0,0)),'head',110); mk_=spike(G,(0,y-.03,c+.22),(0,y+.02,c+.46),.075,n=6,seg=10); pat(F.add(mk_,'head',160),1); F.add(pat(torus(G,None,(0,y+.0,c+.225),.098,.016),1),'head',200)
-    o=longhair(F,M_('#120b0d',.8),.36,.15,n=900); held(F,axe(M_('#c8ccd4',.2,.9),G)+[],'.R',tilt=.9); cape(F,R,.17,.32,1.05,.12,pic_=0)['pat']=2; F.sk['n']=6500; return F,dict(plain=1,sheet='hanuman',fit=0,tint=rgb('#54424a'))
+    F=person('male',1,.55,(.34,.29,.32),keepz=2); G,C_,S=g_('#7a6a3a',.4,.7),M_('#2f3322',.85),M_('#9a9aa4',.3,.85); tatters(F,C_,G,pal=.60,n=2200); chestplate(F,G,.24,n=1700); greaves(F,G); pauldron(F,G,1.25,3); spiked(F,g_('#8a8468',.4,.8),5,.10); jewels(F,G,ank=False,wl=.22); buckle(F,G,M_('#2f8a4a',.1),s=1.4); c=F.chin; y=F.hd.y; K=M_('#3f353a',.6); D.objects.remove(F.face); [D.objects.remove(o) for o in list(D.objects) if o.get('hd')==3]
+    def h_(o,n,p=2): F.add(o,'head',n); o['proj']=p; return o
+    h_(ball(K,None,(0,y+.02,c+.135),.125,(1.0,1.05,1.0)),900); h_(ball(K,None,(0,y-.09,c+.085),.092,(.95,1.35,1.0)),900); h_(ball(K,None,(0,y-.19,c+.030),.066,(1.08,.9,.95)),600); h_(ball(K,None,(0,y-.02,c+.215),.075,(1.35,.9,.6)),400)
+    for sx in(1,-1):
+        h_(tube(smooth_path([(sx*.03,y-.02,c+.225),(sx*.13,y+.0,c+.235),(sx*.235,y-.03,c+.175),(sx*.285,y-.08,c+.170),(sx*.300,y-.12,c+.25),(sx*.265,y-.13,c+.335),(sx*.215,y-.12,c+.385)],26),.052,M_('#6a5a3a',.45),11,lambda t:1.05-.98*t**1.25),560); F.add(ball(M_('#ff3a1a',.2,0,1),None,(sx*.063,y-.128,c+.128),.0165,(1,.8,.75)),'head',50); h_(spike(K,(sx*.10,y+.02,c+.14),(sx*.24,y+.03,c+.105),.036,(0,.02,-.02),flatk=.5),70); F.add(pat(spike(M_('#efe2c2',.4),(sx*.035,y-.225,c-.005),(sx*.045,y-.245,c+.045),.009,n=3),6),'head',20)
+    for i in range(9): a=(i-4)*.30; F.add(pat(spike(G,(math.sin(a)*.085,y+.03,c+.225+.02*math.cos(a)),(math.sin(a)*.22,y+.06,c+.225+.245*math.cos(a)),.028,seg=4,n=3,flatk=.3),1),'head',26); i%2 or F.add(ball(M_('#c02030' if i%4 else '#2f8a4a',.1),None,(math.sin(a)*.13,y+.022,c+.225+.115*math.cos(a)),.012),'head',30)
+    o=longhair(F,M_('#120b0d',.8),.26,.14,n=700); held(F,cleaver(S,G,1.0),'.R',tilt=.9); shield(F,g_('#4a4a26',.4,.7),'o',.24,.26); held(F,spear_(S,M_('#3a2a1c',.8)),'.R',0,tilt=0); held(F,spikemace(g_('#5a5040',.4),G),'.R',2,tilt=0); held(F,spikemace(g_('#5a5040',.4),G),'.L',1,tilt=0); held(F,flail(g_('#6a5a5a',.4),G),'.L',3,tilt=0); F.sk['n']=7000
+    return F,dict(plain=1,fit=0,headmap=(235,0,F.chin-F.hd.z+.118,809,116),hy=.12,bgt=-1,gam=.86,val=1.06,sat=1.15,arm='R',armb='L',hold=1,arms=[('R',(-.90,.12,.22),(-.45,-.35,.82)),('L',(.90,.12,.22),(.45,-.35,.82)),('R',(-.98,.1,-.12),(-.80,-.42,.42)),('L',(.98,.1,-.12),(.85,-.42,.20))])
+def indrajit():
+    F=person('male',1,.25,(.42,.36,.46)); G,C_,B,I=g_('#a07a32',.36),M_('#5a1820',.8),M_('#241a1c',.7),M_('#5ad8ff',.25,.1,.8); F.sk['n']=6500; tatters(F,C_,G,pal=.62,n=2200); chestplate(F,G,.18,n=1700); pauldron(F,G,1.15,3); jewels(F,G,wl=.24); buckle(F,G,M_('#2a3f7a',.1),s=1.5); mukut(F,G,None,halo=False,tall=1.0,wide=1.02); F.body(lambda z,b,v:b.startswith('lowerleg') and z<F.knee+.05).__setitem__('n',900); greaves(F,G)
+    c=F.chin; y=F.hd.y; [F.add(pat(spike(G,(math.sin(a)*.10,y+.02-math.cos(a)*.10,c+.215),(math.sin(a)*.135,y+.03-math.cos(a)*.11,c+.335+.05*math.cos(a)),.022,seg=4,n=3,flatk=.5),1),'head',26) for a in np.linspace(-1.5,1.5,7)]; longhair(F,M_('#1a1212',.7),.26,.112)
+    lo=F.body(lambda z,b,v:b.startswith(FACE[:1]+FACE[2:]) and v[1]<F.hd.y+.05); lo['n']=700; lo['hd']=2; lo['proj']=2; lo['low']=1; mukut(F,G,None,halo=False,lo=1); longhair(F,M_('#1a1212',.7),.05,.105,1,240); cape(F,C_,.17,.34,1.0,.12); quiver(F,G,M_('#5a4634',.7),M_('#8ad8ff',.4))
+    held(F,sword(I,G,1.05,.02),'.R',tilt=.6); shield(F,G,'oct',.17,.24); held(F,spikemace(G,G),'.R',0,tilt=0); held(F,trishul(I,.72,s=1.15),'.L',1,tilt=0); held(F,flail(g_('#7a6a5a',.4),G),'.L',3,tilt=0); held(F,[N0(torus(M_('#8a7a5a',.8),None,(0,0,-.10),.085,.010,(1.57,0,0)),120,2)],'.R',2,tilt=0)
+    return F,dict(plain=1,bgt=-1,gam=.88,val=1.04,sat=1.15,arm='R',armb='R',hold=1,top=38,heads=[(sx*(.118*i+.012),.035+.03*i,.0-.008*i,.92-.05*i,sx*-.35*i) for sx in(1,-1) for i in(1,2)],arms=[('R',(-.88,.12,.30),(-.55,-.35,.75)),('L',(.88,.12,.30),(.55,-.35,.75)),('R',(-.98,.1,-.05),(-.85,-.42,.35)),('L',(.98,.1,-.05),(.85,-.42,.30))])
+class Beast:
+    skc=(.2,.18,.2)
+    def add(s,o,bone,n=400): o['n']=n; o['bone']=bone; return o
 def vritra():
-    sk='#2f8a70'; F=person('male',1,.25,rgb(sk),feet=False); G=g_('#a8862e',.35); fiend(F,sk,'#eaff4a',tusk=1.3); jewels(F,G,ank=False,wl=.2); pauldron(F,G,1.1,2); o=necklace(F,G); o['proj']=0; o['pat']=1; o=belt(F,G,.045); o['proj']=0; o['pat']=1; c=F.chin; y=F.hd.y; B=M_('#d8c89a',.5); Sc=M_('#1d6450',.45)
-    P=smooth_path([(0,F.yb+.02,F.hip+.16),(0,F.yb+.02,F.hip-.10),(0,F.yb+.06,F.hip-.38),(0,F.yb+.24,F.hip-.68),(0,F.yb+.62,F.hip-.90),(0,F.yb+1.05,F.hip-.86),(0,F.yb+1.50,F.hip-.62),(0,F.yb+1.95,F.hip-.55),(0,F.yb+2.35,F.hip-.72)],44); vs0=np.array(P)
-    o=tube(P,.185,Sc,16,lambda t:(1.02-.93*t**1.25)); o['n']=1800; o['pat']=7; o['proj']=0; o['tailw']=1
-    for i in range(3,40,2): p=vs0[i]; d=vs0[i+1]-vs0[i-1]; d/=np.linalg.norm(d); n_=np.array([0,-d[2],d[1]]); n_=n_ if n_[1]>0 else -n_; r=.185*(1.02-.93*(i/43)**1.25); s=spike(M_('#e0a03a',.4),p+n_*r*.9,p+n_*r*1.0+n_*.13*(1-i/55)+d*.08,.030,seg=4,n=3,flatk=.4); s['n']=18; s['tailw']=1; add(s,M_('#e0a03a',.4),None,False) if 0 else None
-    N=14; vs=[(0,F.yb+.10,F.nk-.10)]
-    for i in range(N+1): a=-.35+3.84*i/N; r=.44*(1+.07*(i%2)); vs.append((math.cos(a)*r*.86,F.yb+.12+.05*math.sin(a),F.nk+.10+math.sin(a)*r))
-    o=flat(vs,[(0,i+1,i+2) for i in range(N)],Sc); mod(o,'SOLIDIFY',thickness=.03); pat(F.add(o,'chest',160),7)
-    side(lambda sx,S:(horn(F,B,sx,(.05,y,c+.19),(.12,y+.20,c+.42),.032,(.05,.03,0),8,nt=120),horn(F,B,sx,(.075,y+.02,c+.15),(.24,y+.10,c+.24),.022,(.0,.03,.03),6,nt=80))); held(F,trishul(G,.9),'.R',tilt=0); F.sk['n']=6000; return F,dict(plain=1,sheet='hanuman',facelm='roar',tint=rgb('#2f8a70'))
-def naraka():
-    sk='#a82a34'; F=person('male',1,.35,rgb(sk),keepz=2); G,K,S=g_('#c08a2e'),M_('#15101c',.7),M_('#d5d9e2',.18,.9); fiend(F,sk,'#ffe04a',tusk=1.6); rags(F,K,G,.55,.4); jewels(F,G,wl=.24); pauldron(F,G,1.3,3); o=chestplate(F,G,.24,n=1300); o['proj']=0; o['pat']=1; mukut(F,G,None,halo=False,tall=1.0); [o.__setitem__('proj',0) for o in D.objects if o.get('proj')==2]
-    side(lambda sx,S_:horn(F,M_('#1c1216',.35),sx,(.085,F.hd.y,F.chin+.20),(.30,F.hd.y+.02,F.chin+.56),.045,(.14,0,-.05),10,nt=220)); longhair(F,M_('#120a0c',.8),.30,.125); cape(F,K,.20,.44,1.12,.12,pic_=0)['pat']=2; held(F,sword(S,G,.98,.24),'.R'); held(F,trishul(G,.75),'.R',0,tilt=0); held(F,axe(S,G),'.L',1,tilt=0); held(F,gada(G,.8),'.L',tilt=1.0); F.sk['n']=6500
-    return F,dict(plain=1,sheet='hanuman',facelm='roar',tint=rgb('#a82a34'),arms=[('R',(-.88,.12,.12),(-.45,-.35,.85)),('L',(.88,.12,.12),(.45,-.35,.85))])
-ASURAS='asura garutman rakshasa mahisha vritra naraka'.split()
+    F=Beast(); F.nohand=1; k=1/180; P=lambda x,y,d=0:(( x-177)*k,d,(375-y)*k); B_=M_('#43331f',.34,.4); F.JJ={b:np.array((0.,0.,.3)) for b in BN}; J=F.JJ; root=np.array((0,.02,1.12)); J['spine']=np.array((0,-.2,.55)); J['chest']=np.array((0,-.05,.95))
+    def tb(path,r,ring=None,bone=None,seg=14,n=26,pr=4,m=B_,pt=7,tp=None): pts=smooth_path(path,n); o=tube(pts,r,m,seg,tp); o['n']=99999; o['proj']=pr; o['pat']=pt; o['seg']=seg; o['rn']=n; o['ring' if ring else 'bone']=ring or bone; return o
+    tb([(0,-.30,-.02),(0,-.33,.20),(0,-.27,.50),(0,-.14,.80),(0,-.02,1.02),(0,.02,1.16)],.19,'hips,chest',seg=22,n=26,tp=lambda t:.92+.42*math.sin(min(1,t*1.15)*2.4)*t)
+    co=[]; [co.append((math.cos(a)*(.66-.05*i/40),.20+math.sin(a)*(.50-.05*i/40),.155+.0062*i if i<40 else .40)) for i,a in enumerate(np.linspace(-1.45,-1.45+8.6,46))]; tb([(0,-.30,.05)]+co[2:],.150,'hips,cape3',seg=14,n=84,pr=0,tp=lambda t:1.05 if t<.55 else 1.05-.98*((t-.55)/.45)**1.2)
+    hd=dict(head=(177,118,-.36,.50),tail=(177,50,.10,.40),thighL=(230,72,-.02,.40),shinL=(268,98,-.06,.38),footL=(252,150,-.26,.38),thighR=(124,72,-.02,.40),shinR=(86,98,-.06,.38),footR=(102,150,-.26,.38)); cop=[]; c0=(0,-2.0,1.0)
+    for b,(x,y,d,s) in hd.items():
+        e=np.array(P(x,y,d)); sx=np.sign(e[0]); mid=root+(e-root)*.5+np.array((sx*.03,.10,.06)); tb([tuple(root-np.array((0,0,.10))),tuple(root+(e-root)*.22+np.array((0,.07,.03))),tuple(mid),tuple(e+np.array((0,.13,-.03)))],.112,'chest,'+b,seg=12,n=16,tp=lambda t:1.12-.52*t); J[b]=root.copy(); cop.append((e[0],e[1],e[2],s*1.55,-sx*.0+math.atan2(e[0],.9)*.9,-.06 if y>100 else .05,b))
+        for i in range(5): t=.25+.14*i; q=root+(e-root)*t+np.array((0,.17-.05*t,.05)); o=spike(M_('#c09a3a',.4,.4),q,q+np.array((sx*.02,.10,.06)),.022,seg=4,n=3,flatk=.4); o['n']=30; o['bone']=b if t>.45 else 'chest'
+    def H(o,n=400,p=3,pt=0): o['n']=n; o['bone']='head'; o['low']=1; o['proj']=p; o['pat']=pt; return o
+    X,Y,Z=c0; Kd=M_('#5a5058',.4,.2); Gd=M_('#d0a030',.35,.5); Br=M_('#ff4a1a',.2,0,1)
+    H(ball(Kd,None,(X,Y+.05,Z+.02),.115,(1.0,1.25,.85)),700); H(ball(Kd,None,(X,Y-.12,Z-.005),.075,(.92,1.75,.62)),700); H(ball(Kd,None,(X,Y-.09,Z-.105),.060,(.92,1.8,.42)),420); H(ball(M_('#7a1a1a',.5),None,(X,Y-.06,Z-.062),.052,(.9,1.8,.35)),160,0)
+    for sx in(1,-1):
+        H(ball(Br,None,(X+sx*.058,Y-.085,Z+.050),.017),50,0); H(spike(Kd,(X+sx*.02,Y-.13,Z+.062),(X+sx*.085,Y-.03,Z+.095),.020,n=3),24)
+        for q,r,ln in(((.05,.06,.09),.030,(.05,.16,.20)),((.085,.06,.05),.026,(.12,.13,.10)),((.10,.05,-.01),.022,(.12,.10,-.01)),((.085,.03,-.07),.018,(.09,.09,-.07))): H(spike(Gd if ln[2]>.05 else Kd,(X+sx*q[0],Y+q[1],Z+q[2]),(X+sx*(q[0]+ln[0]),Y+q[1]+ln[1],Z+q[2]+ln[2]),r,(0,.02,.02),seg=5,n=4),34,0,6)
+        for i in range(4): H(spike(M_('#f0e6cc',.3),(X+sx*(.050-.008*i),Y-.09-.045*i,Z-.035),(X+sx*(.048-.008*i),Y-.095-.045*i,Z-.083-.012*(i==3)),.0085,seg=4,n=2),8,0); H(spike(M_('#f0e6cc',.3),(X+sx*(.046-.008*i),Y-.08-.04*i,Z-.088),(X+sx*(.046-.008*i),Y-.08-.04*i,Z-.055),.007,seg=4,n=2),8,0)
+    for i in range(4): H(spike(Gd,(X,Y-.06+.06*i,Z+.09),(X,Y-.02+.09*i,Z+.19+.035*(i==1)),.022,seg=4,n=3,flatk=.4),20,0,6)
+    for sx,S in((1,'L'),(-1,'R')):
+        a,e,w=np.array((sx*.20,-.02,1.02)),np.array((sx*.44,.02,.86)),np.array((sx*.37,-.30,.66)); J['clav'+S]=np.array((sx*.10,0,1.05)); J['uarm'+S]=a; J['farm'+S]=e; J['hand'+S]=w
+        tb([tuple(a+np.array((-sx*.10,.02,.02))),tuple(a),tuple((a+e)/2+np.array((0,0,.03))),tuple(e)],.088,'chest,uarm'+S,seg=10,n=12,tp=lambda t:1.15-.35*t); tb([tuple(e),tuple((e+w)/2+np.array((sx*.02,.0,.02))),tuple(w)],.066,'uarm%s,farm%s'%(S,S),seg=10,n=10,tp=lambda t:1.05-.35*t); o=ball(B_,None,w,.055,(1,1.2,.7)); o['n']=140; o['bone']='hand'+S; o['proj']=4
+        for i in range(4): q=w+np.array(((i-1.5)*.035,-.04,-.01)); o=spike(M_('#d8c8a0',.4),q,q+np.array(((i-1.5)*.03,-.09,-.09)),.017,(0,-.03,.02),seg=5,n=4); o['n']=30; o['bone']='hand'+S; o['pat']=6
+        L=[(112,165),(62,108),(30,150),(9,225),(34,325),(52,290),(68,312),(84,275),(98,285),(118,235)]; vs=[]; 
+        for x,y in L: q=P(x,y); vs.append((-q[0]*1.12*sx if sx>0 else q[0]*1.12,.20+.20*abs(q[0]),q[2]))
+        cc=P(75,200); vs.append(((-cc[0] if sx>0 else cc[0])*1.1,.24,cc[2])); n=len(L); o=flat(vs,[(i,(i+1)%n,n) for i in range(n)],M_('#4a2c1e',.7)); o['pat']=5; mod(o,'SOLIDIFY',thickness=.012); bn='cape1' if sx>0 else 'cape2'; o['bone']=bn; o['n']=200; o['proj']=4; J[bn]=np.array((sx*.16,.16,1.10))
+        for x,y in((62,108),(9,225),(34,325),(68,312),(98,285)): q=P(x,y); q=np.array(((-q[0] if sx>0 else q[0])*1.12,.19+.20*abs(q[0]),q[2])); r0=np.array(vs[0]); r1=np.array(vs[1]); st=r0 if (x,y)==(62,108) else r1; tb([tuple(r0 if st is r0 else r1),tuple((st+q)/2+np.array((0,-.01,.03))),tuple(q)],.024,None,bn,seg=6,n=7,pr=0,m=M_('#3a2618',.5),tp=lambda t:1.2-.85*t)
+    J['neck']=root.copy(); J['cape3']=np.array((0,.2,.15)); J['xarmL']=J['uarmL'].copy(); J['xarmR']=J['uarmR'].copy(); F.wings=2; F.H={}; F.chin=1.4
+    return F,dict(plain=1,fit=0,planar=(180,177,375,168,650,372),closeup=(400,0,1.0,812,112),copies=cop,copyc=c0,headuv=2.2,bgt=20,gam=.86,val=1.10,sat=1.15)
+ASURAS='asura garutman rakshasa mahisha vritra indrajit'.split()
 ALL='hanuman ravana karna indra ram agni ganesha durga shiva vishnu'.split()
 if __name__=='__main__':
     for nme in(sys.argv[2:] or ALL+ASURAS):

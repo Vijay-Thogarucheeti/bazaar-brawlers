@@ -100,10 +100,11 @@ Ten heroes with their own attack, special and passive; three levels of three wav
 
 ## Devasura (3D), at `/3d/` and the main link
 
-A 3D co-op game of the war between gods and asuras, for 1 to 10 players. Hanuman, Ravana, Karna, Indra, Ram, Agni, Ganesha, Durga, Shiva and Vishnu, each with six powers, flying, three lands and three asura kings.
+A 3D co-op game of the war between gods and asuras, for 1 to 10 players. Hanuman, Ravana, Karna, Indra, Ram, Agni, Ganesha, Durga, Shiva and Vishnu, each with six powers, flying, three open lands with four battle sites each, and three asura kings (Mahishasura, Vritra, Indrajit).
 It shares this Worker with the first game (now at `/classic`) and has its own rooms (`ArenaRoom` Durable Object).
 
 - `src3d/shared` rules, power and level data, movement; `src3d/server` the fight and the rooms; `src3d/client` graphics, controls, sound
+- `src3d/client/Powers.ts` one separate visual for each of the sixty powers; `Vfx.ts` the fire, spark, lightning and light shaders
 - `public3d/heroes` the models (`.bin.gz`) and their painted textures; `public3d/art` portraits and power pictures
 - `tools3d` the Blender (bpy) scripts that build the models: `python3 gods.py OUT [name...]`. They wrap the owner's character sheets onto 3D bodies, and need those sheets plus the MakeHuman base files
 - `npm test` runs both games' tests; `npm run online3d -- http://localhost:8787 10 full` plays a full online game with ten bots

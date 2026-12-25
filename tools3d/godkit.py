@@ -27,11 +27,14 @@ def sim(a,A,b,B,sw=None):
     """2D map sending a->A, b->B; `sw` sets the sideways scale (pixels per metre)"""
     a,b,A,B=[np.asarray(q,float) for q in(a,b,A,B)]; u=b-a; l=np.hypot(*u); u/=l; U=B-A; L=np.hypot(*U); U/=L; n=np.array([-u[1],u[0]]); N=np.array([U[1],-U[0]]); sw=sw or L/l
     M=np.outer(U,u)*(L/l)+np.outer(N,n)*sw; return M,A-M@a
+def Matrix_(rz,rx):
+    from mathutils import Matrix as Mx
+    return (Mx.Rotation(rz,3,'Z')@Mx.Rotation(rx,3,'X'))
 class Sheet:
     def __init__(s,name,bgt=26):
         s.im=cv2.imread(ART+name+'.png').astype(np.float32)[...,::-1]/255; g=cv2.imread(ART+name+'.png').astype(int); bg=np.array([50,40,38]) # slate in BGR
         d=np.abs(g-cv2.GaussianBlur(np.full_like(g,0,np.float32)+bg,(3,3),0)).max(2); sat=g.max(2)-g.min(2); warm=g[...,2]-g[...,0]; fg=(d>bgt)|(warm>4) if bgt>=0 else np.ones(d.shape,bool); fg=cv2.morphologyEx(fg.astype(np.uint8),cv2.MORPH_OPEN,np.ones((2,2),np.uint8)); fg=cv2.morphologyEx(fg,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)); nl,lb,st,_=cv2.connectedComponentsWithStats((fg==0).astype(np.uint8),connectivity=4); small=[i for i in range(1,nl) if st[i,4]<110]; fg[np.isin(lb,small)]=1; fg=cv2.erode(fg,np.ones((5,5),np.uint8))
-        for name in [q for q in (name,*(('roar',) if name=='hanuman' else ('fury',) if name=='agni' else ())) if q in LM]: h=cv2.convexHull(np.array(LM[name]['face'])[:,:2].astype(np.int32)); f2=np.zeros_like(fg); cv2.fillConvexPoly(f2,h,1); fg|=cv2.dilate(f2,np.ones((7,7),np.uint8))
+        for name in [q for q in (name,*(('roar',) if name=='hanuman' else ('howl',) if name=='soldier' else ())) if q in LM and 'face' in LM[q]]: h=cv2.convexHull(np.array(LM[name]['face'])[:,:2].astype(np.int32)); f2=np.zeros_like(fg); cv2.fillConvexPoly(f2,h,1); fg|=cv2.dilate(f2,np.ones((7,7),np.uint8))
         s.im=s.im+0; s.im=np.clip(s.im+.55*(s.im-cv2.GaussianBlur(s.im,(0,0),1.3)),0,1)
         i=edt(fg==0,return_distances=False,return_indices=True); s.fill=s.im[i[0],i[1]]; s.fg=fg; bl=cv2.GaussianBlur(fg.astype(np.float32),(0,0),16)+1e-4; big=cv2.GaussianBlur(s.im*fg[...,None],(0,0),16)/bl[...,None]; far=np.clip((edt(fg==0)-3)/9,0,1)[...,None].astype(np.float32); s.fill=s.fill*(1-far)+big*far; w=cv2.GaussianBlur(fg.astype(np.float32),(0,0),5)+1e-4; s.soft=cv2.GaussianBlur(s.im*fg[...,None],(0,0),5)/w[...,None]
     def at(s,q,soft=False):
@@ -42,7 +45,8 @@ def joints(H,facey):
     nk=H['neck01'].z; yb=H['spine03'].y+.13; j.update(cape1=V((0,yb,nk-.03)),cape2=V((0,yb+.03,nk-.38)),cape3=V((0,yb+.07,nk-.72)),tail=V((0,H['head'].y+.09,H['head'].z+.08))); return {k:np.array(v) for k,v in j.items()}
 def collect(F,cfg_q=1):
     """every object -> arrays. proj: 0 painted colour, 1 body picture, 2 head picture"""
-    for S in SL: pose_hand(F,S,62,82)
+    if not hasattr(F,'JJ'):
+        for S in SL: pose_hand(F,S,62,82)
     C.view_layer.update(); R=[]
     for o in [o for o in D.objects if o.type=='MESH' and len(o.data.vertices)]:
         for m in list(o.modifiers):
@@ -59,7 +63,9 @@ def collect(F,cfg_q=1):
         co=np.zeros(nv*3,np.float32); me.vertices.foreach_get('co',co); co=co.reshape(-1,3); tr=np.zeros(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',tr); tr=tr.reshape(-1,3); mi=np.zeros(len(tr),np.int32); me.loop_triangles.foreach_get('material_index',mi)
         mt=[(list(m['p']) if m and 'p' in m else [*F.skc,.5,0,0]) for m in me.materials] or [[*F.skc,.5,0,0]]; gn={g.index:g.name for g in q.vertex_groups}; W=np.zeros((nv,len(BN)),np.float32)
         for v in me.vertices:
-            if 'tailw' in o:
+            if 'ring' in o:
+                a_,b_=o['ring'].split(','); t=(v.index//o['seg'])/max(1,o['rn']-1); t=min(1,max(0,(t-.02)/.55)); t=t*t*(3-2*t); W[v.index,BN.index(a_)]+=1-t; W[v.index,BN.index(b_)]+=t
+            elif 'tailw' in o:
                 t=max(0,min(1,(co[v.index][1]-F.yb-.05)/2.3)); a=[max(0,1-abs(t-c)/.33) for c in(0,.22,.5,.85)]; a[3]=1 if t>.85 else a[3]; k=sum(a) or 1
                 for b,w_ in zip(('hips','cape1','cape2','cape3'),a): W[v.index,BN.index(b)]=w_/k
             elif 'ws' in o:
@@ -76,7 +82,7 @@ def collect(F,cfg_q=1):
                 if W[v.index].sum()<=0: W[v.index,4]=1
         W/=W.sum(1)[:,None]; vm=np.zeros((nv,6),np.float32); 
         for k in range(len(mt)): vm[tr[mi==k].ravel()]=mt[k]
-        pj=o.get('proj',1 if ('bone' not in o and 'cape' not in o) else 0); R.append(dict(co=co,tr=tr,W=W,m=vm,pj=pj,x=o.get('x',-1),pat=o.get('pat',0),head=int(o.get('hd',0)),lo=int(o.get('low',0)),halo=int(o.get('halo',0)),crown='bone' in o and o['bone']=='head')); D.objects.remove(q)
+        pj=o.get('proj',1 if ('bone' not in o and 'cape' not in o) else 0); R.append(dict(co=co,tr=tr,W=W,m=vm,pj=pj,x=o.get('x',-1),pat=o.get('pat',0),hm=tuple(o['hm']) if 'hm' in o else None,head=int(o.get('hd',0)),lo=int(o.get('low',0)),halo=int(o.get('halo',0)),crown='bone' in o and o['bone']=='head')); D.objects.remove(q)
     return R
 def facefit(F,parts,name,S2,k=1.0):
     """bends the head so its eyes, nose, mouth and jaw sit where they do in the picture; returns metres->pixels"""
@@ -95,8 +101,8 @@ def facefit(F,parts,name,S2,k=1.0):
     return f,a
 def hsv(c,s,v): c=np.clip(c,0,1); g=c.mean(-1,keepdims=True); return np.clip(g+(c-g)*s,0,1)*v
 def finish(F,name,out,cfg):
-    pl=cfg.get('plain'); sn=cfg.get('sheet',name); S2=Sheet(sn,cfg.get('bgt',26)); parts=collect(F,.62 if name in SMALL else 1); J=joints(F.H,0); 
-    if not cfg.get('fit',1) and pl: fm=None
+    pl=cfg.get('plain'); sn=cfg.get('sheet',name); S2=Sheet(sn,cfg.get('bgt',26)); parts=collect(F,.62 if name in SMALL else 1); J=getattr(F,'JJ',None) or joints(F.H,0); 
+    if not cfg.get('fit',1) and 'headmap' not in cfg: fm=None
     elif cfg.get('fit',1): fm,_=facefit(F,parts,cfg.get('facelm',name),S2,cfg.get('fitk',1))
     else: hm_=cfg['headmap']; fm=lambda q:np.stack([(q[:,0]-hm_[1])*hm_[0]+hm_[3],hm_[4]-(q[:,1]-J['head'][2]-hm_[2])*hm_[0]],1)
     if 'top' in cfg:
@@ -109,9 +115,9 @@ def finish(F,name,out,cfg):
         for b,s in(('handL',1.12),('handR',1.12),('head',1.0),('footL',1.05),('footR',1.05)): p['co']=p['co']+p['W'][:,BN.index(b)][:,None]*(s-1)*(p['co']-J[b].astype(np.float32))
     n0=0; P=[];T=[];W=[];M=[];PJ=[];X=[];HD=[];OB=[];LO=[];PT=[]
     for i,p in enumerate(parts): k=len(p['co']); P.append(p['co']);T.append(p['tr']+n0);W.append(p['W']);M.append(p['m']);PJ+= [p['pj']]*k;X+=[p['x']]*k;OB+=[i]*k;LO+=[p['lo']]*k;PT+=[p['pat']]*k;n0+=k
-    P,T,W,M=map(np.concatenate,(P,T,W,M)); PJ,X,LO,PT=map(np.array,(PJ,X,LO,PT)); hw=W[:,4]+W[:,BN.index('tail')]
+    P,T,W,M=map(np.concatenate,(P,T,W,M)); PJ,X,LO,PT=map(np.array,(PJ,X,LO,PT)); hw=np.where(LO==1,1,0) if 'copies' in cfg else W[:,4]+W[:,BN.index('tail')]
     # ---- unwrap, giving the face extra room ----
-    fr=(PJ==2)&(P[:,1]<J['head'][1]+.02); U=P.copy(); c=J['head']+[0,0,.1]; U=np.where((hw>.5)[:,None],c+(P-c)*cfg.get('headuv',2.0),P); U=np.where((M[:,5]>.01)[:,None]&(PJ==0)[:,None],P*.6,U)
+    fr=(PJ==2)&(P[:,1]<J['head'][1]+.02); U=P.copy(); c=np.array(cfg['copyc']) if 'copies' in cfg else J['head']+[0,0,.1]; U=np.where((hw>.5)[:,None],c+(P-c)*cfg.get('headuv',2.0),P); U=np.where((M[:,5]>.01)[:,None]&(PJ==0)[:,None],P*.6,U)
     me=D.meshes.new('all'); me.from_pydata(U.tolist(),[],T.tolist()); o=D.objects.new('all',me); C.collection.objects.link(o)
     for q in D.objects: q.select_set(False)
     o.select_set(True); C.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.25,island_margin=.0016,area_weight=.3,scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
@@ -154,17 +160,24 @@ def finish(F,name,out,cfg):
         return r
     at=np.concatenate([vp,vn,vm[:,:3],ao[src][:,None],vw,pj[:,None],vm[:,3:6],PT[src][:,None]],1).astype(np.float32); img,hit=raster(np.stack([vu[:,0],1-vu[:,1]],1),tri,TEX,at); q=img[hit]; p,n,col,a,wt,pr,rm,pt=q[:,:3],q[:,3:6],q[:,6:9].copy(),q[:,9],q[:,10:10+len(BN)],np.round(q[:,10+len(BN)]),q[:,11+len(BN):14+len(BN)],np.round(q[:,-1]); n/=np.linalg.norm(n,axis=1)[:,None]+1e-9; wt=wt/np.maximum(1e-6,wt.sum(1))[:,None]
     # painted ornament for gold and cloth without a picture
-    g=lambda f,ph=0:np.sin(p[:,0]*f+ph)*np.sin(p[:,1]*f*1.1+ph*2)*np.sin(p[:,2]*f+ph*.7); orn=np.clip(np.abs(g(300)+.5*g(170,1.3))*2.4,0,1); band=.5+.5*np.sin(p[:,2]*190+np.sin(p[:,0]*120)*.6); m=pt==1; col[m]*=(.70+.20*orn[m]+.16*band[m])[:,None]*np.array([1,.94,.80]); m=pt==4; st=np.sin(p[m,0]*330+np.sin(p[m,2]*34)*1.6)*.5+np.sin(p[m,0]*150+p[m,1]*170+np.sin(p[m,2]*22)*2)*.5; col[m]=col[m]*(1.05+.55*st)[:,None]; m=pt==5; mt_=np.clip(.5+.5*g(46,.7)+.35*g(120,2),0,1); col[m]=col[m]*(.80+.42*mt_[m])[:,None]; m=pt==6; col[m]*=(.72+.28*np.abs(np.sin((p[m,2]+np.abs(p[m,0]))*130)))[:,None]; m=pt==7; sc=np.abs(np.sin(p[m,2]*62+p[m,1]*62+p[m,0]*70))*np.abs(np.sin(p[m,2]*62-p[m,1]*62-p[m,0]*70)); bel=np.clip((-n[m,1]*1.0-n[m,2]*.4-.35)*4,0,1)[:,None]; col[m]=(col[m]*(.55+.95*sc[:,None]))*(1-bel)+np.array([.80,.70,.42])*(.75+.25*np.sin(p[m,2]*150+p[m,1]*150))[:,None]*bel; m=pt==2; col[m]*=(.90+.10*np.sin(p[m,0]*46+np.sin(p[m,2]*7)*1.4)+.05*np.sin(p[m,0]*110+p[m,2]*6))[:,None]
+    g=lambda f,ph=0:np.sin(p[:,0]*f+ph)*np.sin(p[:,1]*f*1.1+ph*2)*np.sin(p[:,2]*f+ph*.7); orn=np.clip(np.abs(g(300)+.5*g(170,1.3))*2.4,0,1); band=.5+.5*np.sin(p[:,2]*190+np.sin(p[:,0]*120)*.6); m=pt==1; col[m]*=(.70+.20*orn[m]+.16*band[m])[:,None]*np.array([1,.94,.80]); m=pt==4; st=np.sin(p[m,0]*330+np.sin(p[m,2]*34)*1.6)*.5+np.sin(p[m,0]*150+p[m,1]*170+np.sin(p[m,2]*22)*2)*.5; col[m]=col[m]*(1.05+.55*st)[:,None]; m=pt==5; mt_=np.clip(.5+.5*g(46,.7)+.35*g(120,2),0,1); col[m]=col[m]*(.80+.42*mt_[m])[:,None]; m=pt==6; col[m]*=(.72+.28*np.abs(np.sin((p[m,2]+np.abs(p[m,0]))*130)))[:,None]; m=pt==7; sc=np.abs(np.sin(p[m,2]*62+p[m,1]*62+p[m,0]*70))*np.abs(np.sin(p[m,2]*62-p[m,1]*62-p[m,0]*70)); bel=np.clip((-n[m,1]*1.0-n[m,2]*.4-.35)*4,0,1)[:,None]*(0 if 'planar' in cfg else 1); edge=np.clip(1-sc*3.2,0,1)[:,None]*.35 if 'planar' in cfg else 0; col[m]=(col[m]*(.42+1.05*sc[:,None])+np.array([.55,.40,.16])*edge)*(1-bel)+np.array([.80,.70,.42])*(.75+.25*np.sin(p[m,2]*150+p[m,1]*150))[:,None]*bel; m=pt==2; col[m]*=(.90+.10*np.sin(p[m,0]*46+np.sin(p[m,2]*7)*1.4)+.05*np.sin(p[m,0]*110+p[m,2]*6))[:,None]
     m=pt==3; t=np.clip((p[m,2]-J['head'][2]-.05)/.34,0,1)[:,None]; fl=np.sin(p[m,2]*70+p[m,0]*40)[:,None]*.09; col[m]=np.where(t<.45,np.array([1,.78,.22])*(1-t/.45)+np.array([1,.42,.05])*(t/.45),np.array([1,.42,.05])*(1-(t-.45)/.55)+np.array([.78,.10,.02])*((t-.45)/.55))*(1+fl)
-    if lf is not None:
+    if lf is not None or 'planar' in cfg:
         m=pr==1
         if m.any():
             Af,Ab=pmap(lf,False,cfg.get('arm')),pmap(lb,True,cfg.get('armb')); qf,qb=project(Af,False,p[m],wt[m]),project(Ab,True,p[m],wt[m]); ny=-n[m,1]; F_,B_=S2.at(qf),S2.at(qb); Fs,Bs=S2.at(qf,True),S2.at(qb,True); k=np.clip(ny/.30*.5+.5,0,1)[:,None]; sh_=np.clip((np.abs(ny)-.12)/.28,0,1)[:,None]; c=(F_*sh_+Fs*(1-sh_))*k+(B_*sh_+Bs*(1-sh_))*(1-k); hand=np.clip(wt[m][:,BN.index('handL')]+wt[m][:,BN.index('handR')],0,1)[:,None]*(cfg.get('handskin',1)); hand=np.clip(hand*2.4-.5,0,1); c=c*(1-hand)+col[m]*hand
             if cfg.get('keep'): kk=cfg['keep'](p[m],wt[m],J)[:,None]; c=c*(1-kk)+col[m]*kk
             col[m]=c
+        m=pr==4
+        if m.any():
+            a_,x_,y_,b_,xb,yb_=cfg['planar']; P_=p[m]; ny=-n[m,1]; qf=np.stack([P_[:,0]*a_+x_,np.minimum(y_-P_[:,2]*a_,362)],1); qb=np.stack([-P_[:,0]*b_+xb,yb_-P_[:,2]*b_],1); k=np.clip(ny/.3*.5+.5,0,1)[:,None]; sh_=np.clip((np.abs(ny)-.10)/.3,0,1)[:,None]; col[m]=(S2.at(qf)*sh_+S2.at(qf,True)*(1-sh_))*k+col[m]*(1-k)
+        m=pr==3
+        if m.any():
+            a_,cx,cz,x_,y_=cfg['closeup']; P_=p[m]; q_=np.stack([(P_[:,0]-cx)*a_+x_,y_-(P_[:,2]-cz)*a_],1); k=np.clip((np.abs(n[m,1])-.05)/.3,0,1)[:,None]; col[m]=S2.at(q_)*k+S2.at(q_,True)*(1-k)
         m=pr==2
         if m.any():
             qh=fm(p[m][:,[0,2]]); ny=np.abs(n[m,1]); k=np.clip((ny-.02)/.22,0,1)[:,None]*np.clip((J['head'][1]+cfg.get('hy',.10)-p[m,1])/.03,0,1)[:,None]; c=S2.at(qh); col[m]=c*k+(S2.at(qh,True)*.35+col[m]*.65)*(1-k)
+    if 'mul' in cfg: m=pr>0; col[m]=col[m]*np.array(cfg['mul'])
     if 'tint' in cfg:
         m=pr>0; l=(col[m]@np.array([.45,.40,.15]))[:,None]; sat_=(col[m].max(1)-col[m].min(1))[:,None]; t_=np.array(cfg['tint']); col[m]=t_*np.clip(l*1.75,0,2)**1.15+np.clip(l-.72,0,1)*.5
     col=hsv(col,cfg.get('sat',1.08),cfg.get('val',1.06)); col=np.clip(col,0,1)**cfg.get('gam',.92); gl=rm[:,2]; col=col*np.where(gl>.05,1,(.50+.50*a))[:,None]
@@ -187,6 +200,11 @@ def finish(F,name,out,cfg):
             def wf(ids): w=np.zeros((len(ids),len(BN)),np.float32); w[:,4]=1; return w
             dup(ml,lambda pp,nn,ww:(c+(pp-c)@R.T*s+np.array([dx,dy,dz]),nn@R.T),wf)
         T2[0]=tri[keep&(LO[src][tri].min(1)!=1)]
+    for (dx,dy,dz,s_,rz,rx,bn) in cfg.get('copies',[]):
+        c=np.array(cfg['copyc']); R_=np.array(Matrix_(rz,rx)); 
+        def wf(ids,bn=bn): w=np.zeros((len(ids),len(BN)),np.float32); w[:,BN.index(bn)]=1; return w
+        dup(LO[src][tri].min(1)==1,lambda pp,nn,ww:((pp-c)@R_.T*s_+np.array([dx,dy,dz]),nn@R_.T),wf)
+    if cfg.get('copies'): T2[0]=tri[keep&(LO[src][tri].min(1)!=1)]
     P2,N2,U2,W2,M2,T2=map(np.concatenate,(P2,N2,U2,W2,M2,T2)); used=np.unique(T2); mp=np.full(len(P2),-1); mp[used]=np.arange(len(used)); P2,N2,U2,W2,M2=[a[used] for a in(P2,N2,U2,W2,M2)]; T2=mp[T2]
     si=np.argsort(-W2,1)[:,:4]; sw=np.take_along_axis(W2,si,1); sw/=sw.sum(1)[:,None]; wi=np.round(sw*255).astype(int); wi[:,0]+=255-wi.sum(1); cv=lambda a:np.stack([a[:,0],a[:,2],-a[:,1]],1); P2,N2=cv(P2),cv(N2); N2/=np.linalg.norm(N2,axis=1)[:,None]+1e-9; Jn=np.array([[J[b][0],J[b][2],-J[b][1]] for b in BN],np.float32); nv=len(P2); ix=T2.astype(np.uint16 if nv<65536 else np.uint32).ravel()
     hdr=np.array([0x4d4e324e,nv,len(ix),int(getattr(F,'wings',0))],np.uint32); q=np.concatenate([np.clip(np.round(P2*8000),-32767,32767),np.zeros((nv,1))],1).astype(np.int16); n8=np.concatenate([np.round(N2*127),np.zeros((nv,1))],1).astype(np.int8); u16=np.clip(np.round(U2*65535),0,65535).astype(np.uint16); m8=np.concatenate([np.clip(np.round(M2[:,3:6]*255),0,255),np.zeros((nv,1))],1).astype(np.uint8)

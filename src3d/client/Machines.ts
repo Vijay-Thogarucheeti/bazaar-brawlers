@@ -3,7 +3,7 @@ import { shellMat } from './Fx';
 import { HeroMesh, heroMaterial, Rig } from './Rig';
 /** The asura army, drawn in batches from pre-posed frames, and the three asura kings. */
 export interface FoeView { id: number; type: string; x: number; y: number; z: number; yaw: number; st: number; v: number; t: number; hot: number; grow: number }
-export const FOE_FILES = ['asura', 'garutman', 'rakshasa'], BOSS_FILES: Record<string, string> = { mahisha: 'mahisha', vritra: 'vritra', naraka: 'naraka' };
+export const FOE_FILES = ['asura', 'garutman', 'rakshasa'], BOSS_FILES: Record<string, string> = { mahisha: 'mahisha', vritra: 'vritra', indrajit: 'indrajit' };
 const KIND: Record<string, { file: string; scale: number; fly: boolean; rate: number }> = { asura: { file: 'asura', scale: 1.04, fly: false, rate: 1.5 }, garut: { file: 'garutman', scale: 1.1, fly: true, rate: 1 }, raksha: { file: 'rakshasa', scale: 2.0, fly: false, rate: .75 } };
 const RUN = 20, WIND = 8, ACT = 8, STUN = 6, ROWS = RUN + WIND + ACT + STUN, BONES = 25, MAX = 44;
 const CHUNK = `attribute vec4 skinIndex; attribute vec4 skinWeight; attribute float frame; uniform sampler2D uB; mat4 bm(float i){ int x=int(i+.5)*4,y=int(frame+.5); return mat4(texelFetch(uB,ivec2(x,y),0),texelFetch(uB,ivec2(x+1,y),0),texelFetch(uB,ivec2(x+2,y),0),texelFetch(uB,ivec2(x+3,y),0)); } mat4 bk;`;
@@ -28,13 +28,21 @@ export class FoeBatch {
 }
 
 export interface BossPose { t: number; a: number; hot: number; angry: number; shield: number; speed: number }
-const SIZE: Record<string, { s: number; y: number; fly: boolean; rim: string }> = { mahisha: { s: 4.5, y: -4.2, fly: false, rim: '#ff5a2a' }, vritra: { s: 3.5, y: -3.9, fly: true, rim: '#7dffb0' }, naraka: { s: 4.1, y: -4.3, fly: false, rim: '#ff4a6a' } };
+const SIZE: Record<string, { s: number; y: number; fly: boolean; rim: string }> = { mahisha: { s: 4.5, y: -4.2, fly: false, rim: '#ff5a2a' }, vritra: { s: 4.6, y: -4.6, fly: true, rim: '#ffb04a' }, indrajit: { s: 4.0, y: -4.2, fly: false, rim: '#8a6aff' } };
 export class BossView {
   root = new THREE.Group(); private rig: Rig | null = null; private shell: THREE.Mesh; private inv: THREE.Mesh; private a = 0; private at = 0; private spin = 0;
   constructor(public id: string, load: (f: string) => Promise<HeroMesh>) { const z = SIZE[id]; void load(BOSS_FILES[id]).then(h => { const r = new Rig(h, new THREE.Color(z.rim)); r.root.scale.setScalar(z.s); r.root.position.y = z.y; r.mesh.frustumCulled = false; this.rig = r; this.root.add(r.root); }).catch(() => {}); this.shell = new THREE.Mesh(new THREE.IcosahedronGeometry(5.6, 2), shellMat('#ffd27a')); this.inv = new THREE.Mesh(new THREE.SphereGeometry(5.6, 24, 16), shellMat('#ff5a4d', .7)); this.root.add(this.shell, this.inv); }
   pose(p: BossPose, dt: number) {
     if (p.a !== this.a) { this.a = p.a; this.at = p.t; } const e = p.t - this.at, z = SIZE[this.id]; this.shell.visible = p.shield > 0; this.inv.visible = p.a === 5 || p.a === 4; this.shell.rotation.y += dt; if (p.shield > 0) this.shell.scale.setScalar(.92 + .08 * p.shield / 100); this.root.rotation.z = p.a === 3 ? Math.sin(p.t * 9) * .06 : 0; const r = this.rig; if (!r) return;
-    const mv = p.a === 1 ? (e < .75 ? 'slam' : 'ult') : p.a === 2 ? 'push' : p.a === 3 ? 'hurt' : p.a === 4 ? 'cheer' : p.a === 5 ? 'grow' : '', t = p.a === 1 ? (e < .75 ? e * .72 : (e - .75) * .9) : p.a === 2 ? .2 : p.a === 3 ? .12 : e; r.pose({ a: mv, t, speed: z.fly ? 2 : Math.min(3.4, p.speed * .7), fly: z.fly, climb: 0, lean: 0, aim: 0, kind: this.id === 'vritra' ? 5 : 0 }, dt * .7, this.root.rotation.y); const u = r.mat.userData.u; u.uFlash.value = p.hot > 0 ? .16 : p.angry * .02; u.uGlow.value = 1.2 + p.angry * .8 + (p.a === 1 ? 1.5 : 0); u.uAura.value = p.angry * .25; r.root.position.y = z.y + (z.fly || this.id === 'naraka' ? Math.sin(p.t * 1.6) * .3 : 0); this.spin += dt;
+    if (this.id === 'vritra') { this.serpent(r, p, e, dt); const u = r.mat.userData.u; u.uFlash.value = p.hot > 0 ? .14 : 0; u.uGlow.value = 1.3 + p.angry; u.uAura.value = .1 + p.angry * .25; r.root.position.y = z.y + Math.sin(p.t * 1.3) * .35; return; }
+    const mv = p.a === 1 ? (e < .75 ? 'slam' : 'ult') : p.a === 2 ? 'push' : p.a === 3 ? 'hurt' : p.a === 4 ? 'cheer' : p.a === 5 ? 'grow' : '', t = p.a === 1 ? (e < .75 ? e * .72 : (e - .75) * .9) : p.a === 2 ? .2 : p.a === 3 ? .12 : e; r.pose({ a: mv, t, speed: z.fly ? 2 : Math.min(3.4, p.speed * .7), fly: z.fly, climb: 0, lean: 0, aim: 0, kind: this.id === 'vritra' ? 5 : 0 }, dt * .7, this.root.rotation.y); const u = r.mat.userData.u; u.uFlash.value = p.hot > 0 ? .16 : p.angry * .02; u.uGlow.value = 1.2 + p.angry * .8 + (p.a === 1 ? 1.5 : 0); u.uAura.value = p.angry * .25; r.root.position.y = z.y + (z.fly || this.id === 'indrajit' ? Math.sin(p.t * 1.6) * .3 : 0); this.spin += dt;
+  }
+  /** eight heads that watch, rear back and strike; wings that beat; a body that coils */
+  private E = new THREE.Euler(); private Q = new THREE.Quaternion(); private serpent(r: Rig, p: BossPose, e: number, dt: number) {
+    const t = p.t, wind = p.a === 1, dash = p.a === 2, st = p.a === 3, k = 1 - Math.exp(-dt * (wind || dash ? 9 : 4)), set = (n: Parameters<Rig['bone']>[0], x: number, y: number, z: number) => r.bone(n).quaternion.slerp(this.Q.setFromEuler(this.E.set(x, y, z)), k), strike = wind ? (e < .55 ? -.45 : .55) : dash ? .5 : st ? .7 : 0, beat = Math.sin(t * (dash ? 9 : wind ? 6 : 3.2));
+    set('hips', Math.sin(t * .9) * .04, Math.sin(t * .7) * .10, 0); set('spine', strike * .25 + Math.sin(t * 1.1) * .05, Math.sin(t * .8) * .10, 0); set('chest', strike * .30 + Math.sin(t * 1.3) * .05, Math.sin(t * .9 + 1) * .12, st ? Math.sin(t * 8) * .1 : 0);
+    (['head', 'tail', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'] as const).forEach((n, i) => { const lag = wind ? Math.max(0, Math.min(1, (e - i * .05) * 3)) : 1; set(n, strike * .55 * lag + Math.sin(t * 1.7 + i * 1.3) * .13 + p.angry * .04, Math.sin(t * 1.2 + i * 2.1) * .20, Math.sin(t * 1.5 + i * .9) * .12); });
+    set('cape1', 0, .25 + beat * .42 + (dash ? .5 : 0), beat * .30); set('cape2', 0, -.25 - beat * .42 - (dash ? .5 : 0), -beat * .30); set('uarmL', -.5 - strike, 0, .2 + Math.sin(t * 1.4) * .1); set('uarmR', -.5 - strike, 0, -.2 - Math.sin(t * 1.4 + 1) * .1); set('farmL', -.4 + strike * .6, 0, 0); set('farmR', -.4 + strike * .6, 0, 0); set('cape3', 0, Math.sin(t * .6) * .12, 0);
   }
   dispose() { this.rig?.mat.dispose(); this.shell.geometry.dispose(); this.inv.geometry.dispose(); }
 }
