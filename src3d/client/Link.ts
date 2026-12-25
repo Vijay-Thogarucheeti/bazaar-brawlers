@@ -7,6 +7,9 @@ export class Link {
   rtt = 0; code = '';
   private ws: WebSocket | null = null; private tries = 0; private stop = true; private pinger = 0; private pingAt = 0; private heardAt = 0;
   private local: Room | null = null; private localTimer = 0; private name = ''; private seats = new Map<string, string>();
+  onVoice: (d: ArrayBuffer) => void = () => {};
+  /** voice goes out only when the line is free, so it never slows the game */
+  sendVoice(b: Uint8Array) { if (!this.local && this.ws?.readyState === 1 && this.ws.bufferedAmount < 12000) this.ws.send(b as Uint8Array<ArrayBuffer>); }
   constructor(private onMsg: (m: ServerMsg) => void, private onBad: (bad: boolean) => void) {}
   private onStatus(s: Status) { this.onBad(s === 'retry'); }
   get solo() { return !!this.local; }
@@ -24,7 +27,7 @@ export class Link {
   private open() {
     this.onStatus(this.tries ? 'retry' : 'connecting');
     const u = new URL(`/3d/api/rooms/${this.code}/ws`, location.href); u.protocol = u.protocol.replace('http', 'ws'); u.search = new URLSearchParams({ token: this.token(), name: this.name }).toString();
-    const ws = (this.ws = new WebSocket(u));
+    const ws = (this.ws = new WebSocket(u)); ws.binaryType = 'arraybuffer';
     ws.onopen = () => {
       this.tries = 0; this.heardAt = performance.now(); this.onStatus('open'); clearInterval(this.pinger);
       this.pinger = window.setInterval(() => { if (performance.now() - this.heardAt > 9000) { ws.onclose = null; ws.close(); this.lost(); } else if (ws.readyState === 1) { this.pingAt = performance.now(); ws.send('ping'); } }, 2000);
@@ -32,6 +35,7 @@ export class Link {
     ws.onmessage = e => {
       if (ws !== this.ws) return; this.heardAt = performance.now();
       if (e.data === 'pong') { const r = this.heardAt - this.pingAt; this.rtt = this.rtt ? this.rtt * .7 + r * .3 : r; return; }
+      if (typeof e.data !== 'string') return this.onVoice(e.data as ArrayBuffer);
       const m = JSON.parse(e.data) as ServerMsg; if (m.t === 'err') this.stop = true; this.onMsg(m);
     };
     ws.onclose = () => { if (ws === this.ws) this.lost(); };

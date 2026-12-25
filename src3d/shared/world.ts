@@ -36,6 +36,16 @@ export function city(seed: number): Boxes {
   out.land = l; out.grid = new Map(); for (const b of out) for (let gx = Math.floor((b.x - b.w / 2 - 4) / CG); gx <= Math.floor((b.x + b.w / 2 + 4) / CG); gx++) for (let gz = Math.floor((b.z - b.d / 2 - 4) / CG); gz <= Math.floor((b.z + b.d / 2 + 4) / CG); gz++) { const k = gx * 4096 + gz, a = out.grid.get(k); if (a) a.push(b); else out.grid.set(k, [b]); }
   cache.set(seed, out); return out;
 }
+/** Your own copy of the land, whose buildings can be broken without touching anybody else's. */
+export function cityCopy(seed: number): Boxes {
+  const src = city(seed), to = new Map<Box, Box>(), out = src.map(b => { const c = { ...b }; to.set(b, c); return c; }) as unknown as Boxes; out.land = src.land; out.grid = new Map(); for (const [k, l] of src.grid) out.grid.set(k, l.map(b => to.get(b)!)); return out;
+}
+/** how many storeys a building has; 0 means it cannot be broken */
+export const storeys = (b: Box) => (b.kind === 'tower' ? Math.max(1, Math.round((b.y1 - b.y0) / 5.2)) : b.kind === 'low' ? 2 : b.kind === 'gate' ? 3 : 0);
+/** the part of a stack of towers that stands highest: that is what breaks first */
+export const topOf = (all: Boxes, full: Box[], i: number, left: (i: number) => number): number => { for (let j = 0; j < full.length; j++) if (j !== i && full[j].kind === 'tower' && Math.abs(full[j].y0 - full[i].y1) < .1 && Math.hypot(full[j].x - full[i].x, full[j].z - full[i].z) < 6 && left(j) > 0) return topOf(all, full, j, left); return i; };
+/** sets a building to its height when n storeys are left; the lowest storey of the ground always stays as a ruin */
+export const cutTo = (b: Box, full: Box, n: number) => { const s = storeys(full); b.y1 = full.y0 + (full.y1 - full.y0) * n / s; b.y0 = full.y0; b.w = full.w; b.d = full.d; if (n <= 0) { b.y0 = b.y1 = -999; b.w = b.d = 0; } };
 const NONE: Box[] = []; export const boxesNear = (b: Boxes, x: number, z: number) => b.grid.get(key(x, z)) ?? NONE;
 /** Pushes an upright body out of the boxes. Returns true when it is standing on something. */
 export function collide(boxes: Boxes, p: { x: number; y: number; z: number; vy: number }, r: number, h: number): boolean {

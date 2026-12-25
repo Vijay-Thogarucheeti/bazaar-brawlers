@@ -52,7 +52,13 @@ export class ArenaRoom extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  webSocketMessage(ws: WebSocket, msg: string | ArrayBuffer) { const s = this.slotOf(ws); if (s !== null && typeof msg === 'string') this.room.message(s, msg); }
+  webSocketMessage(ws: WebSocket, msg: string | ArrayBuffer) { const s = this.slotOf(ws); if (s === null) return; if (typeof msg === 'string') this.room.message(s, msg); else this.voice(s, msg); }
+  /** Voice: passed straight on to everyone else in the room, never stored. */
+  private talk = new Map<number, { t: number; n: number }>();
+  private voice(slot: number, data: ArrayBuffer) {
+    if (data.byteLength < 8 || data.byteLength > 900) return; const now = Date.now(), q = this.talk.get(slot) ?? { t: now, n: 0 }; if (now - q.t > 1000) { q.t = now; q.n = 0; } this.talk.set(slot, q); if (++q.n > 30) return;
+    const out = new Uint8Array(data.byteLength + 1); out[0] = slot; out.set(new Uint8Array(data), 1); for (const ws of this.sockets()) if (this.slotOf(ws) !== slot) try { ws.send(out); } catch { /* the close handler cleans up */ }
+  }
   webSocketClose(ws: WebSocket) { this.gone(ws); }
   webSocketError(ws: WebSocket) { this.gone(ws); }
   private gone(ws: WebSocket) { const s = this.slotOf(ws); if (s === null) return; ws.serializeAttachment(null); try { ws.close(1000); } catch { /* already closed */ } this.room.disconnected(s); }

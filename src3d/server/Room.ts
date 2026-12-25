@@ -1,8 +1,8 @@
 import { HEROES, LEVELS, MAX_PLAYERS, SNAP_EVERY, TICK } from '../shared/data';
-import { ClientMsg, ErrCode, Phase, ServerMsg, StatRow } from '../shared/net';
+import { ClientMsg, ErrCode, Phase, ServerMsg, SHOUTS, StatRow } from '../shared/net';
 import { newStats, Sim, Stats } from './Sim';
 
-export interface Seat { slot: number; token: string; name: string; hero: string | null; on: boolean; offAt: number; stats: Stats; msgs: number }
+export interface Seat { slot: number; token: string; name: string; hero: string | null; on: boolean; offAt: number; stats: Stats; msgs: number; /** when this person last spoke, so nobody can flood the chat */ said?: number }
 export interface RoomIO {
   send(slot: number, text: string): void;
   broadcast(text: string): void;
@@ -75,7 +75,7 @@ export class Room {
   // ---- messages from players ----
   message(slot: number, raw: string) {
     const s = this.seat(slot);
-    if (!s || !s.on || raw.length > 200 || ++s.msgs > 90) return; // 90 a second is far above honest play
+    if (!s || !s.on || raw.length > 700 || ++s.msgs > 90) return; // 90 a second is far above honest play
     let m: ClientMsg; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     const p = this.phase === 'playing' ? this.sim : undefined;
@@ -88,8 +88,11 @@ export class Room {
       case 'next': if (slot === this.host) this.advance(); return;
       case 'again': if (slot === this.host && (this.phase === 'victory' || this.phase === 'defeat' || this.phase === 'clear')) this.toLobby(); return;
       case 'leave': return this.leave(slot);
+      case 'say': { const text = String(m.m).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 100); if (text && this.maySpeak(s)) this.io.broadcast(JSON.stringify({ t: 'say', s: slot, m: text } satisfies ServerMsg)); return; }
+      case 'shout': { const q = Number(m.q) | 0; if (SHOUTS[q] && this.maySpeak(s)) this.io.broadcast(JSON.stringify({ t: 'say', s: slot, m: SHOUTS[q], q } satisfies ServerMsg)); return; }
     }
   }
+  private maySpeak(s: Seat) { const now = Date.now(); if (now - (s.said ?? 0) < 600) return false; s.said = now; return true; }
   private pickHero(s: Seat, id: string) {
     if (!HEROES.some(h => h.id === id)) return;
     const inGame = this.phase !== 'lobby';
@@ -159,6 +162,6 @@ export class Room {
   }
 
   // ---- surviving a server restart ----
-  toJSON(): Saved { return { code: this.code, phase: this.phase, level: this.level, host: this.host, dup: this.dup, end: this.end, seats: this.seats.map(({ msgs, ...s }) => s) }; }
+  toJSON(): Saved { return { code: this.code, phase: this.phase, level: this.level, host: this.host, dup: this.dup, end: this.end, seats: this.seats.map(({ msgs, said, ...s }) => s) }; }
   restore(d: Saved) { this.code = d.code; this.phase = d.phase; this.level = d.level; this.host = d.host; this.dup = d.dup; this.end = d.end; this.seats = d.seats.map(s => ({ ...s, msgs: 0 })); this.endAt = Date.now() + 15_000; this.startedAt = Date.now(); }
 }
