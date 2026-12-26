@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { STYLE } from '../shared/data';
 import type { Fx } from './Fx';
 import { arc, cut, draw, dust, erupt, flare, funnel, helix, Ribbon, slab, spiral, sun } from './Might';
+import { scaleM } from './Craft';
 import { beast, clamp, col, ease, flatG, galaxy, ghost, later, lavaM, mesh, NOISE, openCyl, pillar, rockG, TAU, throwUp, trident, v3, wallM } from './Powers';
 import { spiritMat, time, veilMat } from './Vfx';
 /** Everything the asuras throw: javelins, dark blades, and the powers of the three bosses, as drawn on their sheets. */
@@ -25,13 +26,28 @@ const longArrow = () => G('arr', () => join([new THREE.CylinderGeometry(.035, .0
 const conch = () => G('con', () => { const g = new THREE.LatheGeometry([[0, -1], [.10, -.9], [.18, -.6], [.34, -.4], [.30, -.3], [.52, -.05], [.46, .05], [.66, .3], [.6, .45], [.42, .6], [.2, .95], [0, 1.1]].map(p => new THREE.Vector2(p[0], p[1])), 18); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = y * 2.4; const x = p.getX(i), z = p.getZ(i); p.setXYZ(i, x * Math.cos(a) - z * Math.sin(a) + .1 * Math.sin(a), y, x * Math.sin(a) + z * Math.cos(a)); } g.computeVertexNormals(); return g; });
 const crystal = () => G('cry', () => { const g = new THREE.CylinderGeometry(.0, .55, 2.6, 6, 1).translate(0, 1.3, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 2) p.setX(i, p.getX(i) + .25); g.computeVertexNormals(); return g; });
 const skull = () => G('skl', () => join([new THREE.SphereGeometry(.42, 14, 12).scale(1, 1.15, 1), new THREE.SphereGeometry(.26, 10, 8).scale(1, .8, .9).translate(0, -.36, .14), new THREE.ConeGeometry(.42, .5, 8).translate(0, .62, 0), ...[1, -1].map(s => new THREE.ConeGeometry(.10, .55, 6).rotateZ(-s * .9).translate(s * .5, .35, 0))]));
-/** a serpent of light: a chain of scales with a hooded head */
-const snakeM = (c: string, c2: string) => new THREE.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: { c: { value: col(c) }, d: { value: col(c2) }, a: { value: 1 }, uT: time }, vertexShader: 'varying vec3 n,v; varying float i; void main(){ vec4 p=vec4(position,1.); vec3 m=normal;\n#ifdef USE_INSTANCING\np=instanceMatrix*p; m=mat3(instanceMatrix)*m;\n#endif\n i=float(gl_InstanceID); vec4 q=modelViewMatrix*p; n=normalize(normalMatrix*m); v=normalize(-q.xyz); gl_Position=projectionMatrix*q; }', fragmentShader: 'uniform vec3 c,d; uniform float a,uT; varying vec3 n,v; varying float i; void main(){ vec3 N=normalize(n); float f=pow(1.-max(dot(N,v),0.),2.); float l=.3+.7*max(dot(N,normalize(vec3(.4,.8,.5))),0.); float s=.85+.22*sin(i*.55-uT*7.); gl_FragColor=vec4(c*l*s*.7+d*(f*1.1+pow(max(dot(reflect(-v,N),normalize(vec3(.4,.8,.5))),0.),20.)*.7),a*(.72+.28*f)); }' });
 const headG = () => G('snh', () => join([new THREE.SphereGeometry(.42, 14, 10).scale(1, .7, 1.45).translate(0, 0, .35), new THREE.SphereGeometry(.72, 16, 10).scale(1, 1, .18).translate(0, -.25, -.2), new THREE.ConeGeometry(.05, .3, 5).rotateX(Math.PI).translate(.14, -.3, .85), new THREE.ConeGeometry(.05, .3, 5).rotateX(Math.PI).translate(-.14, -.3, .85)]));
-export class Snake { g = new THREE.Group(); private b: THREE.InstancedMesh; private h: THREE.Mesh; private m: THREE.ShaderMaterial; private o = new THREE.Object3D(); constructor(private n: number, private r: number, c: string, c2: string) { this.m = snakeM(c, c2); this.b = new THREE.InstancedMesh(G('snb', () => new THREE.SphereGeometry(1, 10, 8)), this.m, n); this.b.frustumCulled = false; this.h = new THREE.Mesh(headG(), this.m); this.h.frustumCulled = false; this.g.add(this.b, this.h); }
+/** a living serpent: a scaled body that follows any path, with a broad head and burning eyes */
+export class Snake {
+  g = new THREE.Group(); private geo = new THREE.BufferGeometry(); private P: THREE.BufferAttribute; private N: THREE.BufferAttribute; private S: number; private eyes: THREE.Mesh[];
+  constructor(n: number, private r: number, c: string, c2: string) {
+    const S = (this.S = Math.round(n * 1.5)), R = 10, uv: number[] = [], ix: number[] = []; for (let i = 0; i <= S; i++) for (let j = 0; j <= R; j++) uv.push(j / R, i * 2.2); for (let i = 0; i < S; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j; ix.push(a, a + 1, a + R + 1, a + 1, a + R + 2, a + R + 1); }
+    this.P = new THREE.BufferAttribute(new Float32Array((S + 1) * (R + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage); this.N = new THREE.BufferAttribute(new Float32Array((S + 1) * (R + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute('position', this.P); this.geo.setAttribute('normal', this.N); this.geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); this.geo.setIndex(ix);
+    const m = new THREE.Mesh(this.geo, scaleM(c, c2)); m.frustumCulled = false; m.castShadow = true; this.g.add(m); this.eyes = [1, -1].map(() => { const e = new THREE.Mesh(G('sne', () => new THREE.SphereGeometry(1, 8, 6)), eyeB()); e.frustumCulled = false; this.g.add(e); return e; });
+  }
   /** path: 0 is the tail, 1 the head */
-  pose(f: (u: number) => THREE.Vector3, a = 1) { const o = this.o; let p = f(0); for (let i = 0; i < this.n; i++) { const u = i / this.n, q = f((i + 1) / this.n), s = this.r * (.25 + .75 * Math.sin(Math.min(1, u * 1.5 + .05) * 1.571)); o.position.copy(p); o.lookAt(q); o.scale.set(s, s * .9, Math.max(s * .9, p.distanceTo(q) * 1.25)); o.updateMatrix(); this.b.setMatrixAt(i, o.matrix); p = q; } this.b.instanceMatrix.needsUpdate = true; const e = f(.94); this.h.position.copy(p); this.h.lookAt(p.clone().multiplyScalar(2).sub(e)); this.h.scale.setScalar(this.r * 2.3); this.m.uniforms.a.value = a; }
-  kill() { this.m.dispose(); this.b.dispose(); } }
+  pose(f: (u: number) => THREE.Vector3, a = 1) {
+    const S = this.S, R = 10, up = new THREE.Vector3(0, 1, 0), T = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(); let p = f(0).clone(); const g = Math.max(.02, a);
+    for (let i = 0; i <= S; i++) {
+      const u = i / S, q = i < S ? f((i + 1) / S).clone() : p.clone().add(T); T.copy(q).sub(p); if (T.lengthSq() < 1e-8) T.set(0, 0, .01); const L = T.clone().normalize(); A.crossVectors(up, L); if (A.lengthSq() < 1e-4) A.set(1, 0, 0); A.normalize(); B.crossVectors(L, A); const h = Math.exp(-(((u - .945) / .035) ** 2)), nk = Math.exp(-(((u - .87) / .05) ** 2)), end = u > .955 ? Math.sqrt(Math.max(0, 1 - ((u - .955) / .045) ** 2)) : 1, s = this.r * 1.25 * g * Math.min(1, u * 2.6 + .04) * (1 - .25 * nk) * end, w = s * (1 + h * .95 + nk * .35), v = s * (.9 + h * .12);
+      for (let j = 0; j <= R; j++) { const z = j / R * 6.28318, x = Math.cos(z), y = Math.sin(z), k = i * (R + 1) + j; this.P.setXYZ(k, p.x + A.x * x * w + B.x * y * v, p.y + A.y * x * w + B.y * y * v, p.z + A.z * x * w + B.z * y * v); this.N.setXYZ(k, A.x * x + B.x * y, A.y * x + B.y * y, A.z * x + B.z * y); }
+      if (Math.abs(u - .962) < .5 / S) this.eyes.forEach((e, n) => { const d = n ? -1 : 1; e.position.copy(p).addScaledVector(A, d * w * .62).addScaledVector(B, v * .55); e.scale.setScalar(this.r * .22 * g); }); p = q;
+    }
+    this.P.needsUpdate = this.N.needsUpdate = true;
+  }
+  kill() { this.geo.dispose(); }
+}
+const eyeMat = { m: null as THREE.Material | null }, eyeB = () => (eyeMat.m ??= new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb02a').multiplyScalar(1.7) }));
 
 // ---- shots in the air ----
 export interface FoeShot { o: THREE.Object3D; size: number; spin: number; c: string; c2: string; w: number }
