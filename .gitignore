@@ -3,3 +3,5 @@ dist
 preview
 preview3d
 .wrangler
+tools3d/__pycache__
+__pycache__

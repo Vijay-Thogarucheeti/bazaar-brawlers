@@ -3,7 +3,7 @@ import { shellMat } from './Fx';
 import { HeroMesh, heroMaterial, Rig, gait } from './Rig';
 /** The asura army, drawn in batches from pre-posed frames, and the three asura kings. */
 export interface FoeView { id: number; type: string; x: number; y: number; z: number; yaw: number; st: number; v: number; t: number; hot: number; grow: number }
-export const FOE_FILES = ['asura', 'garutman', 'rakshasa'], BOSS_FILES: Record<string, string> = { mahisha: 'mahisha', vritra: 'vritra', indrajit: 'indrajit' };
+export const FOE_FILES = ['asura', 'garutman', 'rakshasa'], BOSS_FILES: Record<string, string> = { mahisha: 'mahisha', vritra: 'vritra', indrajit: 'indrajit', dasha: 'ravana2' };
 const KIND: Record<string, { file: string; scale: number; fly: boolean; rate: number }> = { asura: { file: 'asura', scale: 1.04, fly: false, rate: 1.6 }, garut: { file: 'garutman', scale: 1.1, fly: true, rate: 1 }, raksha: { file: 'rakshasa', scale: 2.0, fly: false, rate: 1 } };
 const RUN = 20, WIND = 8, ACT = 8, STUN = 6, ROWS = RUN + WIND + ACT + STUN, BONES = 25, MAX = 44;
 const CHUNK = `attribute vec4 skinIndex; attribute vec4 skinWeight; attribute float frame; uniform sampler2D uB; mat4 bm(float i){ int x=int(i+.5)*4,y=int(frame+.5); return mat4(texelFetch(uB,ivec2(x,y),0),texelFetch(uB,ivec2(x+1,y),0),texelFetch(uB,ivec2(x+2,y),0),texelFetch(uB,ivec2(x+3,y),0)); } mat4 bk;`;
@@ -28,7 +28,7 @@ export class FoeBatch {
 }
 
 export interface BossPose { t: number; a: number; hot: number; angry: number; shield: number; speed: number; /** the power it is calling on */ mv: string; /** 0 standing, 1 lying on the ground */ fall?: number }
-const SIZE: Record<string, { s: number; y: number; fly: boolean; rim: string }> = { mahisha: { s: 4.5, y: -4.2, fly: false, rim: '#ff5a2a' }, vritra: { s: 4.6, y: -4.6, fly: true, rim: '#ffb04a' }, indrajit: { s: 4.0, y: -4.2, fly: false, rim: '#8a6aff' } };
+const SIZE: Record<string, { s: number; y: number; fly: boolean; rim: string }> = { mahisha: { s: 4.5, y: -4.2, fly: false, rim: '#ff5a2a' }, vritra: { s: 4.6, y: -4.6, fly: true, rim: '#ffb04a' }, indrajit: { s: 4.0, y: -4.2, fly: false, rim: '#8a6aff' }, dasha: { s: 3.7, y: -4.3, fly: false, rim: '#ff3a1a' } };
 export class BossView {
   root = new THREE.Group(); private rig: Rig | null = null; private shell: THREE.Mesh; private inv: THREE.Mesh; private a = 0; private at = 0; private spin = 0;
   constructor(public id: string, load: (f: string) => Promise<HeroMesh>) { const z = SIZE[id]; void load(BOSS_FILES[id]).then(h => { const r = new Rig(h, new THREE.Color(z.rim)); r.root.scale.setScalar(z.s); r.root.position.y = z.y; r.mesh.frustumCulled = false; this.rig = r; this.root.add(r.root); }).catch(() => {}); this.shell = new THREE.Mesh(new THREE.IcosahedronGeometry(5.6, 2), shellMat('#ffd27a')); this.inv = new THREE.Mesh(new THREE.SphereGeometry(5.6, 24, 16), shellMat('#ff5a4d', .7)); this.root.add(this.shell, this.inv); }

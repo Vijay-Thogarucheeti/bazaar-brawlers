@@ -101,7 +101,7 @@ def facefit(F,parts,name,S2,k=1.0):
     return f,a
 def hsv(c,s,v): c=np.clip(c,0,1); g=c.mean(-1,keepdims=True); return np.clip(g+(c-g)*s,0,1)*v
 def finish(F,name,out,cfg):
-    pl=cfg.get('plain'); sn=cfg.get('sheet',name); S2=Sheet(sn,cfg.get('bgt',26)); parts=collect(F,.62 if name in SMALL else 1); J=getattr(F,'JJ',None) or joints(F.H,0); 
+    pl=cfg.get('plain'); sn=cfg.get('sheet',name); S2=Sheet(sn,cfg.get('bgt',26)); parts=collect(F,.62 if name in SMALL else cfg.get('q',1)); J=getattr(F,'JJ',None) or joints(F.H,0); 
     if not cfg.get('fit',1) and 'headmap' not in cfg: fm=None
     elif cfg.get('fit',1): fm,_=facefit(F,parts,cfg.get('facelm',name),S2,cfg.get('fitk',1))
     else: hm_=cfg['headmap']; fm=lambda q:np.stack([(q[:,0]-hm_[1])*hm_[0]+hm_[3],hm_[4]-(q[:,1]-J['head'][2]-hm_[2])*hm_[0]],1)
@@ -162,6 +162,10 @@ def finish(F,name,out,cfg):
     # painted ornament for gold and cloth without a picture
     g=lambda f,ph=0:np.sin(p[:,0]*f+ph)*np.sin(p[:,1]*f*1.1+ph*2)*np.sin(p[:,2]*f+ph*.7); orn=np.clip(np.abs(g(300)+.5*g(170,1.3))*2.4,0,1); band=.5+.5*np.sin(p[:,2]*190+np.sin(p[:,0]*120)*.6); m=pt==1; col[m]*=(.70+.20*orn[m]+.16*band[m])[:,None]*np.array([1,.94,.80]); m=pt==4; st=np.sin(p[m,0]*330+np.sin(p[m,2]*34)*1.6)*.5+np.sin(p[m,0]*150+p[m,1]*170+np.sin(p[m,2]*22)*2)*.5; col[m]=col[m]*(1.05+.55*st)[:,None]; m=pt==5; mt_=np.clip(.5+.5*g(46,.7)+.35*g(120,2),0,1); col[m]=col[m]*(.80+.42*mt_[m])[:,None]; m=pt==6; col[m]*=(.72+.28*np.abs(np.sin((p[m,2]+np.abs(p[m,0]))*130)))[:,None]; m=pt==7; sc=np.abs(np.sin(p[m,2]*62+p[m,1]*62+p[m,0]*70))*np.abs(np.sin(p[m,2]*62-p[m,1]*62-p[m,0]*70)); bel=np.clip((-n[m,1]*1.0-n[m,2]*.4-.35)*4,0,1)[:,None]*(0 if 'planar' in cfg else 1); edge=np.clip(1-sc*3.2,0,1)[:,None]*.35 if 'planar' in cfg else 0; col[m]=(col[m]*(.42+1.05*sc[:,None])+np.array([.55,.40,.16])*edge)*(1-bel)+np.array([.80,.70,.42])*(.75+.25*np.sin(p[m,2]*150+p[m,1]*150))[:,None]*bel; m=pt==2; col[m]*=(.90+.10*np.sin(p[m,0]*46+np.sin(p[m,2]*7)*1.4)+.05*np.sin(p[m,0]*110+p[m,2]*6))[:,None]
     m=pt==3; t=np.clip((p[m,2]-J['head'][2]-.05)/.34,0,1)[:,None]; fl=np.sin(p[m,2]*70+p[m,0]*40)[:,None]*.09; col[m]=np.where(t<.45,np.array([1,.78,.22])*(1-t/.45)+np.array([1,.42,.05])*(t/.45),np.array([1,.42,.05])*(1-(t-.45)/.55)+np.array([.78,.10,.02])*((t-.45)/.55))*(1+fl)
+    if 'paint' in cfg: # the new sheets are darker than our plain paints; gold is engraved with a real piece of the picture
+        gp=cv2.imread(ART+cfg.get('goldsheet','karna2')+'.png').astype(np.float32)[...,::-1]/255; x0,y0,x1,y1=cfg.get('gold',(478,336,534,386)); gp=cv2.resize(gp[y0:y1,x0:x1],(160,160),interpolation=cv2.INTER_CUBIC); lum=gp.mean(2); lum=lum/cv2.GaussianBlur(lum,(0,0),34); lum=np.clip((lum-1)*1.25+1,.35,1.9); lum=np.block([[lum,lum[:,::-1]],[lum[::-1],lum[::-1,::-1]]]).astype(np.float32); an=np.abs(n)**3; an/=an.sum(1)[:,None]; tl=1/.17
+        def trip(u,v): return cv2.remap(lum,(((u*tl)%1)*318).astype(np.float32).reshape(-1,1)[:32000*(len(u)//32000+1)][:len(u)].reshape(-1,1) if len(u)<32000 else np.zeros((1,1),np.float32),(((v*tl)%1)*318).astype(np.float32).reshape(-1,1) if len(u)<32000 else np.zeros((1,1),np.float32),cv2.INTER_LINEAR).ravel() if len(u)<32000 else lum[(((v*tl)%1)*318).astype(int),(((u*tl)%1)*318).astype(int)]
+        g3=trip(p[:,1],p[:,2])*an[:,0]+trip(p[:,0],p[:,2])*an[:,1]+trip(p[:,0],p[:,1])*an[:,2]; m=(pt==1)&(rm[:,2]<.05); base_=q[:,6:9]; col[m]=np.clip(base_[m]*g3[m][:,None]*np.array([1.05,1.0,.92]),0,1); m=rm[:,2]<.05; col[m]*=cfg['paint']
     if lf is not None or 'planar' in cfg:
         m=pr==1
         if m.any():
@@ -171,12 +175,16 @@ def finish(F,name,out,cfg):
         m=pr==4
         if m.any():
             a_,x_,y_,b_,xb,yb_=cfg['planar']; P_=p[m]; ny=-n[m,1]; qf=np.stack([P_[:,0]*a_+x_,np.minimum(y_-P_[:,2]*a_,362)],1); qb=np.stack([-P_[:,0]*b_+xb,yb_-P_[:,2]*b_],1); k=np.clip(ny/.3*.5+.5,0,1)[:,None]; sh_=np.clip((np.abs(ny)-.10)/.3,0,1)[:,None]; col[m]=(S2.at(qf)*sh_+S2.at(qf,True)*(1-sh_))*k+col[m]*(1-k)
+        for ci,(a_,c_,ry,x_,y_,hx,hy) in enumerate(cfg.get('cus',[])): # animal faces, each painted from its own close-up in its own direction
+            m=pr==5+ci
+            if not m.any(): continue
+            ca,sa=math.cos(ry),math.sin(ry); R_=np.array([[ca,-sa,0],[sa,ca,0],[0,0,1]]); P_=(p[m]-np.array(c_))@R_; N_=n[m]@R_; dx,dy=P_[:,0]*a_,-P_[:,2]*a_; k=np.clip((-N_[:,1]-.02)/.35,0,1)*np.clip((1-np.maximum(np.abs(dx)/hx,np.abs(dy)/hy))/.12,0,1); q_=np.stack([dx+x_,dy+y_],1); col[m]=S2.at(q_)*k[:,None]+col[m]*(1-k)[:,None]
         m=pr==3
         if m.any():
             a_,cx,cz,x_,y_=cfg['closeup']; P_=p[m]; q_=np.stack([(P_[:,0]-cx)*a_+x_,y_-(P_[:,2]-cz)*a_],1); k=np.clip((np.abs(n[m,1])-.05)/.3,0,1)[:,None]; col[m]=S2.at(q_)*k+S2.at(q_,True)*(1-k)
         m=pr==2
         if m.any():
-            qh=fm(p[m][:,[0,2]]); ny=np.abs(n[m,1]); k=np.clip((ny-.02)/.22,0,1)[:,None]*np.clip((J['head'][1]+cfg.get('hy',.10)-p[m,1])/.03,0,1)[:,None]; c=S2.at(qh); col[m]=c*k+(S2.at(qh,True)*.35+col[m]*.65)*(1-k)
+            qh=fm(p[m][:,[0,2]]); ny=np.abs(n[m,1]); k=np.clip((ny-.02)/.22,0,1)[:,None]*np.clip((J['head'][1]+cfg.get('hy',.10)-p[m,1])/.03,0,1)[:,None]; c=S2.at(qh); bx=cfg.get('crop'); k=k*(np.clip(np.minimum(np.minimum(qh[:,0]-bx[0],bx[2]-qh[:,0]),np.minimum(qh[:,1]-bx[1],bx[3]-qh[:,1]))/5,0,1)[:,None] if bx else 1); col[m]=c*k+(col[m] if cfg.get('crop') else S2.at(qh,True)*.35+col[m]*.65)*(1-k)
     if 'mul' in cfg: m=pr>0; col[m]=col[m]*np.array(cfg['mul'])
     if 'tint' in cfg:
         m=pr>0; l=(col[m]@np.array([.45,.40,.15]))[:,None]; sat_=(col[m].max(1)-col[m].min(1))[:,None]; t_=np.array(cfg['tint']); col[m]=t_*np.clip(l*1.75,0,2)**1.15+np.clip(l-.72,0,1)*.5

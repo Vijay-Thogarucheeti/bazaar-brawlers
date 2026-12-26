@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BOW, HEROES, Look, SLAM, ULT } from '../shared/data';
+import { BOW, FORM, HEROES, Look, SLAM, ULT } from '../shared/data';
 import { CAST } from './Powers';
 import { cut, dust as dustWave, flare, MIGHT } from './Might';
 import { foePop } from './Wrath';
 import { ASTRA, astraProps } from './Astra';
+import { FORM_CAST } from './Forms';
 import { beamMat, Blasts, crackMat, forget, later, runLater, Sparks, spiritMat, time, veilMat, yantraMat } from './Vfx';
 /** Sparks, smoke, shockwaves, beams, lightning and the props each hero throws. Looks only. */
 const V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), QA = new THREE.Quaternion(), C = new THREE.Color(), rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -87,7 +88,7 @@ slash(x: number, y: number, z: number, yaw: number, i: number, big: boolean, til
     const back = big ? new THREE.Vector3(Math.sin(this.face) * 6, 2, Math.cos(this.face) * 6) : new THREE.Vector3(), at = new THREE.Vector3();
     CAST[id][k]?.({ fx: this, i, k, from: from.clone().add(back), to: to.clone(), r: w.r, look: w.look, cast: w.cast ?? .2, dur: w.dur ?? 1, pos: () => at.copy(pos()).add(back) });
     MIGHT[id][k]?.({ fx: this, i, k, from: from.clone().add(back), to: to.clone(), r: w.r, look: w.look, cast: w.cast ?? .2, dur: w.dur ?? 1, pos: () => new THREE.Vector3().copy(pos()) });
-    if (k > ULT) ASTRA[id][k - 6]({ fx: this, i, k, from: from.clone(), to: to.clone(), r: w.r, look: w.look, cast: w.cast ?? .2, dur: w.dur ?? 1, pos: () => new THREE.Vector3().copy(pos()) });
+    if (k > ULT) (k === FORM ? FORM_CAST[id] : ASTRA[id][k - 6])({ fx: this, i, k, from: from.clone(), to: to.clone(), r: w.r, look: w.look, cast: w.cast ?? .2, dur: w.dur ?? 1, pos: () => new THREE.Vector3().copy(pos()) });
     if (w.shape === 'burst') this.yantra(to.x, Math.max(0, to.y - 1), to.z, w.r, w.look, (w.cast ?? .2) + .25);
   }
   /** a wheel of light that turns behind the figure */

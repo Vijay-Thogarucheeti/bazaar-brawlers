@@ -15,7 +15,7 @@
 <section class="screen" id="menu">
   <h1>Deva<span>sura</span></h1>
   <p>The asura army stands at the gates of heaven.</p>
-  <nav><button class="go" id="playB">Play with friends</button><button id="soloB">Play solo</button><button id="how1">How to play</button><button id="set1">Settings</button></nav>
+  <nav><button class="go" id="playB">Play with friends</button><button id="soloB">Play solo</button><button id="duelB">Duel the computer</button><button id="how1">How to play</button><button id="set1">Settings</button></nav>
 </section>
 
 <section class="screen" id="join" hidden><div class="panel">
@@ -31,7 +31,8 @@
   <div id="info"></div>
   <div id="side">
     <div id="codeRow"><div><small>Room</small><strong id="code"></strong></div><button id="copy">Invite friends</button></div>
-    <div id="crew"><h3>Team <span id="count"></span></h3><ul id="seats"></ul></div>
+    <div id="setup"><div id="modes"><button data-m="story">Story</button><button data-m="duel">Duel 1v1</button><button data-m="team">Teams</button></div><div id="opts"><label>World<select id="sWorld"></select></label><label id="lSize">Players a side<select id="sSize"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label id="lCpu">Computer<select id="sCpu"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option></select></label></div><p id="modeT"></p></div>
+    <div id="crew"><h3>Team <span id="count"></span></h3><ul id="seats"></ul><button id="sideB" hidden>Change my side</button></div>
     <label class="check" id="dupRow"><input type="checkbox" id="dup"> Allow the same hero twice</label>
     <p id="late" hidden>The fight has started. Pick a free hero to drop in.</p>
   </div>
@@ -46,21 +47,21 @@
   <div id="boss" hidden><div><b id="bossN"></b><span id="bossH"></span></div><u id="bossB"><i></i><i></i></u><em id="bossM" hidden></em></div>
   <div id="lock" hidden><i></i><i></i><i></i><i></i></div><div id="aim" hidden><i></i><i></i><i></i><i></i></div><div id="goal" hidden><i></i><b></b></div><div id="combo" hidden></div><div id="ultra" hidden></div><div id="banner" hidden></div>
   <div id="stick"><i></i></div>
-  <div id="pad"><button id="p0"></button><button id="p1"></button><button id="p2"></button><button id="p3"></button><button id="p4"></button><button id="p5"></button><button id="bS"><b>Swap</b><small></small></button><button id="bX"><b>Dodge</b></button><button id="bJ"><b>Jump</b></button><button id="bD"><b>Down</b></button><button id="bR" hidden><b>Revive</b></button><button id="bA"><b>Strike</b></button></div>
+  <div id="pad"><button id="p0"></button><button id="p1"></button><button id="p2"></button><button id="p3"></button><button id="p4"></button><button id="p5"></button><button id="bS"><b>Swap</b><small></small></button><button id="bT"><b>Transform</b><small></small></button><button id="bX"><b>Dodge</b></button><button id="bJ"><b>Jump</b></button><button id="bD"><b>Down</b></button><button id="bR" hidden><b>Revive</b></button><button id="bA"><b>Strike</b></button></div>
 </section>
 <div id="tags"><div id="words"></div><div id="sos" hidden><i></i><b></b></div></div>
 <div id="talk"></div><div id="feed" aria-live="polite"></div><div id="chat" hidden></div>
 
 <section class="screen" id="result" hidden><div class="panel wide">
   <h2 id="rT"></h2><p id="rS"></p><div id="rH"></div><p id="rN"></p>
-  <table><thead><tr><th>Player</th><th>Damage</th><th>Asuras</th><th>Revives</th><th>Rests</th></tr></thead><tbody id="rows"></tbody></table>
+  <table><thead><tr><th>Player</th><th>Damage</th><th id="thK">Asuras</th><th>Revives</th><th>Rests</th></tr></thead><tbody id="rows"></tbody></table>
   <div class="row mid"><button class="go" id="next"></button><button id="again"></button><button class="plain" id="leave2">Main menu</button></div>
 </div></section>
 
 <div class="modal" id="how" role="dialog" aria-label="How to play" hidden><div class="panel wide"><h2>How to play</h2>
   <p>Clear three waves, each at a different place, then the boss, in each of three lands. Everyone fights the same army, and bigger teams face more asuras.</p>
   <table class="keys"><thead><tr><th>Do this</th><th>Phone</th><th>Computer</th></tr></thead><tbody>
-  <tr><td>Move, sprint</td><td>Left thumb, push further to sprint</td><td>WASD, Shift</td></tr><tr><td>Look around</td><td>Drag on the right</td><td>Mouse</td></tr><tr><td>Attack</td><td>Strike or Shoot (hold)</td><td>Click or J (hold)</td></tr><tr><td>Powers</td><td>Five picture buttons</td><td>Q, E, R, T, Y or 1 to 5</td></tr><tr><td>Four more powers</td><td>Swap, then the picture buttons</td><td>Z, or 7, 8, 9, 0</td></tr><tr><td>Ultimate</td><td>Large picture button, when ready</td><td>X</td></tr><tr><td>Jump, then fly</td><td>Jump twice</td><td>Space twice</td></tr><tr><td>Up and down in the air</td><td>Hold Up or Down, or look and fly</td><td>Space, V</td></tr><tr><td>Dodge</td><td>Dodge</td><td>C or right click</td></tr><tr><td>Revive a friend</td><td>Hold Revive beside them</td><td>Hold F</td></tr></tbody></table>
+  <tr><td>Move, sprint</td><td>Left thumb, push further to sprint</td><td>WASD, Shift</td></tr><tr><td>Look around</td><td>Drag on the right</td><td>Mouse</td></tr><tr><td>Attack</td><td>Strike or Shoot (hold)</td><td>Click or J (hold)</td></tr><tr><td>Powers</td><td>Five picture buttons</td><td>Q, E, R, T, Y or 1 to 5</td></tr><tr><td>Four more powers</td><td>Swap, then the picture buttons</td><td>Z, or 7, 8, 9, 0</td></tr><tr><td>Transform</td><td>Transform button, when full. Tap again for the greatest power</td><td>B</td></tr><tr><td>Ultimate</td><td>Large picture button, when ready</td><td>X</td></tr><tr><td>Jump, then fly</td><td>Jump twice</td><td>Space twice</td></tr><tr><td>Up and down in the air</td><td>Hold Up or Down, or look and fly</td><td>Space, V</td></tr><tr><td>Dodge</td><td>Dodge</td><td>C or right click</td></tr><tr><td>Revive a friend</td><td>Hold Revive beside them</td><td>Hold F</td></tr></tbody></table>
   <p>A golden light shows where the next battle is. Fly there: push the stick further to go fast. Red marks show where a hit will land. Jump or fly over red waves. Strike while falling to slam the ground. Green capsules give back 25 health. If your health runs out you sit in meditation until a friend helps you up.</p><button class="close go">Got it</button></div></div>
 <div class="modal" id="set" role="dialog" aria-label="Settings" hidden><div class="panel"><h2>Settings</h2>
   <label>Music<input type="range" id="mus" min="0" max="100" value="50"></label><label>Sound effects<input type="range" id="sfx" min="0" max="100" value="70"></label><label>Look speed<input type="range" id="look" min="10" max="100" value="50"></label>
