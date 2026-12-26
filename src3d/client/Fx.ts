@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BOW, FORM, HEROES, Look, SLAM, ULT } from '../shared/data';
 import { CAST } from './Powers';
 import { cut, dust as dustWave, flare, MIGHT } from './Might';
-import { arrowG, chakraG, goldM, holyM, lavaM, rockG, seeThrough, steelM, stoneM, swordG } from './Craft';
+import { arrowG, chakraG, goldM, holyM, lavaM, lite, rockG, seeThrough, steelM, stoneM, swordG } from './Craft';
 import { foePop } from './Wrath';
 import { ASTRA, astraProps } from './Astra';
 import { FORM_CAST } from './Forms';
@@ -46,6 +46,7 @@ export class Fx {
   props: Map<number, Prop>; any: Prop; bitsOf: Record<Look, [THREE.BufferGeometry, THREE.Material]>; parts: { rock: THREE.BufferGeometry; stone: THREE.Material; modak: THREE.BufferGeometry; gold: THREE.Material; fire: THREE.Material; sun: THREE.Material; petal: THREE.BufferGeometry; pink: THREE.Material; spear: THREE.BufferGeometry; arrow: THREE.BufferGeometry; blue: THREE.Material };
   group = clearing(); private live: Live[] = []; private spark: Sparks; fire: Blasts; /** pictures of each hero's powers, for the spirit forms */ art = new Map<string, THREE.Texture>(); private smoke: Dots; private blood: Dots; kits: Kit[]; shake = 0; shakeOn = true; /** 1 alone, lower in a crowd, so ten players' effects do not add up to white */ glow = 1; private ringG = new THREE.RingGeometry(.86, 1, 56).rotateX(-Math.PI / 2); private ballG = new THREE.SphereGeometry(1, 28, 18); private cylG = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5); private diskG = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2);
   constructor(scene: THREE.Scene, public q: number) {
+    lite.on = q === 0;
     this.spark = new Sparks(q > 1 ? 1500 : q ? 900 : 450); this.fire = new Blasts(q > 1 ? 150 : q ? 90 : 45); this.smoke = new Dots(q ? 320 : 140, false); this.blood = new Dots(q > 1 ? 900 : q ? 650 : 320, false); this.group.add(this.spark.mesh, this.fire.mesh, this.smoke.pts, this.blood.pts); scene.add(this.group);
     const gold = goldM(), fire = holyM('#ff4a0a'), sun = holyM('#ffb84a'), steel = steelM(), blue = holyM('#3aa8ff', false), white = SOLID('#f0e4cc', .10, .35), stone = stoneM(), dusk = SOLID('#9a5aff', 1.2), pink = SOLID('#ff8fbe', .55, .6);
     const A = arrowG(), SP = spearG(), CH = chakraG(), MO = modakG(), TU = tuskG(), SW = swordG(), RO = rockG().clone().scale(.6, .6, .6), BL = new THREE.IcosahedronGeometry(.5, 1), pr = (geo: THREE.BufferGeometry, mat: THREE.Material, size = 1, spin = 0, axis: Prop['axis'] = 'z'): Prop => ({ geo, mat, size, spin, axis }), hn = (id: string) => HEROES.findIndex(h => h.id === id) * 16;
