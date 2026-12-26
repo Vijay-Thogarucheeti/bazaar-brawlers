@@ -21,7 +21,9 @@ else {
 const o3 = preview ? 'preview3d' : `${out}/3d`; await rm(o3, { recursive: true, force: true }); await mkdir(o3, { recursive: true });
 let files = {};
 if (preview) { for (const f of await readdir('public3d/heroes')) files[f.replace('.bin.gz', '').replace('.webp', '')] = (await readFile('public3d/heroes/' + f)).toString('base64'); for (const f of await readdir('public3d/art')) files[f.replace('.webp', '_p')] = (await readFile('public3d/art/' + f)).toString('base64'); }
-await build({ ...shared, minify: true, outdir: o3, entryPoints: { app: 'src3d/client/main.ts' }, format: 'iife', define: { PREVIEW: String(preview), ...(preview ? {} : { FILES: '{}' }) } });
+// Local testing only: DV_DEBUG names a file that is added to the end of main.ts while building. Never set for a real build.
+const extra = process.env.DV_DEBUG, plugins = extra ? [{ name: 'debug', setup: b => b.onLoad({ filter: /src3d.client.main\.ts$/ }, async a => ({ contents: await readFile(a.path, 'utf8') + '\n' + await readFile(extra, 'utf8'), loader: 'ts' })) }] : [];
+await build({ ...shared, plugins, minify: true, outdir: o3, entryPoints: { app: 'src3d/client/main.ts' }, format: 'iife', define: { PREVIEW: String(preview), ...(preview ? {} : { FILES: '{}' }) } });
 await build({ ...shared, outdir: o3, entryPoints: { style: 'src3d/client/style.css' } });
 if (!preview) await cp('public3d', o3, { recursive: true });
 else {

@@ -116,7 +116,7 @@ export class Room {
   private start() {
     const ready = this.seats.filter(s => s.on && s.hero);
     if (!ready.length) { this.io.send(this.host, JSON.stringify({ t: 'note', msg: 'Pick a hero first' })); return; }
-    if (this.set.mode === 'duel' && ready.length > 2) { this.io.send(this.host, JSON.stringify({ t: 'note', msg: 'A duel is for 2 players. Choose Team battle for more.' })); return; }
+    if (this.set.mode === 'duel' && ready.length > 2) { this.io.send(this.host, JSON.stringify({ t: 'note', msg: 'A duel is for 2 players. Choose Teams for more.' })); return; }
     this.level = 0; this.kills = 0; this.startedAt = Date.now(); this.seats.forEach(s => (s.stats = newStats())); this.sim = null;
     this.loadLevel();
   }
